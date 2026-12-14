@@ -57,6 +57,8 @@ h2{margin-top:32px}</style></head><body>
 
 <h2>Video final</h2>
 <p class="sub">Junta las 8 imágenes con la voz, zoom lento, subtítulos arriba y caja verde abajo.</p>
+<label>Texto grande de los primeros 3 segundos</label>
+<input id="texto-grande" value="DEBER EN 3 LADOS">
 <label>Color de la caja</label>
 <input type="color" id="color-caja" value="#16a34a" style="height:56px;padding:6px">
 <p class="sub">Los números salen solos del guión, cuando toca decirlos.</p>
@@ -97,6 +99,7 @@ Así, con el mismo sueldo, le quedaron ${queda.toLocaleString('es-MX')} pesos pa
 [feliz] No eres pobre, estás desordenado. Te explico.
 [susurro] Comenta QUINCENA y mándaselo a quien vive al día, como Memo.`;
  document.getElementById('salida').textContent=texto;
+ document.getElementById('texto-grande').value=problema.toUpperCase();
 }
 function copiar(){
  navigator.clipboard.writeText(document.getElementById('salida').textContent);
@@ -205,6 +208,17 @@ async function armarVideo(){
   const w=img.width*escala,h=img.height*escala;
   ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+  if(t<3){
+   const grande=document.getElementById('texto-grande').value.trim().toUpperCase();
+   if(grande){
+    ctx.font='bold 84px system-ui'; ctx.textAlign='center'; ctx.lineWidth=14;
+    ctx.strokeStyle='#000'; ctx.fillStyle='#fff';
+    const lineas=[]; let linea='';
+    grande.split(/\s+/).forEach(p=>{ if((linea+' '+p).trim().length>14){lineas.push(linea.trim());linea=p;}else linea+=' '+p; });
+    if(linea.trim()) lineas.push(linea.trim());
+    lineas.forEach((l,i)=>{const y=canvas.height/2+(i-(lineas.length-1)/2)*100;ctx.strokeText(l,canvas.width/2,y);ctx.fillText(l,canvas.width/2,y);});
+   }
+  }
   const palabras=document.getElementById('salida').textContent.replace(/\[[^\]]+\]/g,'').trim().split(/\s+/).filter(Boolean);
   if(palabras.length){
    const palabra=palabras[Math.min(palabras.length-1,Math.floor(t/dur*palabras.length))];
