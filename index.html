@@ -56,7 +56,9 @@ h2{margin-top:32px}</style></head><body>
 <div id="vista-imagenes" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"></div>
 
 <h2>Video final</h2>
-<p class="sub">Junta las 8 imágenes con la voz, zoom lento.</p>
+<p class="sub">Junta las 8 imágenes con la voz, zoom lento, subtítulos arriba y caja verde abajo.</p>
+<label>Número de la caja verde</label>
+<input id="caja" value="$9,500">
 <button onclick="armarVideo()">Armar video</button>
 <div id="estado-video" class="sub" style="margin-top:12px">Primero sube voz y las 8 imágenes.</div>
 <video id="video-final" controls style="width:100%;margin-top:12px;border-radius:14px"></video>
@@ -189,6 +191,19 @@ async function armarVideo(){
   const w=img.width*escala,h=img.height*escala;
   ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+  const palabras=document.getElementById('salida').textContent.replace(/\[[^\]]+\]/g,'').trim().split(/\s+/).filter(Boolean);
+  if(palabras.length){
+   const palabra=palabras[Math.min(palabras.length-1,Math.floor(t/dur*palabras.length))];
+   ctx.font='bold 64px system-ui'; ctx.textAlign='center';
+   ctx.lineWidth=10; ctx.strokeStyle='#000'; ctx.fillStyle='#fff';
+   ctx.strokeText(palabra,canvas.width/2,130); ctx.fillText(palabra,canvas.width/2,130);
+  }
+  const caja=document.getElementById('caja').value.trim();
+  if(caja){
+   ctx.fillStyle='#16a34a'; ctx.beginPath(); ctx.roundRect(160,canvas.height-210,400,110,24); ctx.fill();
+   ctx.font='bold 64px system-ui'; ctx.textAlign='center'; ctx.fillStyle='#fff';
+   ctx.fillText(caja,canvas.width/2,canvas.height-135);
+  }
   estado.textContent=`Armando escena ${idx+1} de 8...`;
   requestAnimationFrame(dibujar);
  }
