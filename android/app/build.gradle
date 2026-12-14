@@ -1,0 +1,14 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "com.jony.studio6"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.jony.studio6"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+}
