@@ -55,8 +55,16 @@ h2{margin-top:32px}</style></head><body>
 <div id="estado-imagenes" class="sub" style="margin-top:12px">Todavía no subes imágenes.</div>
 <div id="vista-imagenes" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"></div>
 
+<h2>Video final</h2>
+<p class="sub">Junta las 8 imágenes con la voz, zoom lento.</p>
+<button onclick="armarVideo()">Armar video</button>
+<div id="estado-video" class="sub" style="margin-top:12px">Primero sube voz y las 8 imágenes.</div>
+<video id="video-final" controls style="width:100%;margin-top:12px;border-radius:14px"></video>
+<a id="descargar" style="display:none;color:#22c55e;font-weight:700;margin-top:12px" download="memo-quincena.webm">Descargar video</a>
+<canvas id="lienzo" width="720" height="1280" style="display:none"></canvas>
+
 <script>
-let version=0;
+let version=0, archivoAudio=null, archivosImagenes=[];
 const inicios=[
  g=>`Memo ganaba ${g} pesos a la semana. Y aun así, no le alcanzaba.`,
  g=>`Haz esta cuenta conmigo. Memo cobra ${g} pesos, y el dinero se le va en días.`,
@@ -128,7 +136,7 @@ function copiarEscenas(){
  alert('Prompt copiado.');
 }
 function cargarAudio(e){
- const f=e.target.files[0]; if(!f) return;
+ const f=e.target.files[0]; if(!f) return; archivoAudio=f;
  const r=document.getElementById('reproductor');
  r.src=URL.createObjectURL(f);
  r.onloadedmetadata=()=>{
@@ -138,7 +146,7 @@ function cargarAudio(e){
  };
 }
 function cargarImagenes(e){
- const files=[...e.target.files].slice(0,8);
+ const files=[...e.target.files].slice(0,8); archivosImagenes=files;
  const vista=document.getElementById('vista-imagenes'); vista.innerHTML='';
  files.forEach((f,i)=>{
   const img=document.createElement('img');
@@ -148,5 +156,42 @@ function cargarImagenes(e){
  });
  document.getElementById('estado-imagenes').textContent=
   files.length===8?'Listo, las 8 escenas. Listo para armar el video.':`Van ${files.length} de 8. Te faltan ${8-files.length}.`;
+}
+async function armarVideo(){
+ const estado=document.getElementById('estado-video');
+ if(!archivoAudio||archivosImagenes.length!==8){estado.textContent='Te falta la voz o las 8 imágenes.';return;}
+ estado.textContent='Armando video, espera a que termine la voz...';
+ const imgs=await Promise.all(archivosImagenes.map(f=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.src=URL.createObjectURL(f);})));
+ const canvas=document.getElementById('lienzo'), ctx=canvas.getContext('2d');
+ const audioCtx=new AudioContext();
+ const buffer=await audioCtx.decodeAudioData(await archivoAudio.arrayBuffer());
+ const dur=buffer.duration, porEscena=dur/8;
+ const destino=audioCtx.createMediaStreamDestination();
+ const fuente=audioCtx.createBufferSource(); fuente.buffer=buffer; fuente.connect(destino);
+ const stream=new MediaStream([...canvas.captureStream(30).getVideoTracks(),...destino.stream.getAudioTracks()]);
+ const tipo=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm';
+ const rec=new MediaRecorder(stream,{mimeType:tipo}); const partes=[];
+ rec.ondataavailable=e=>partes.push(e.data);
+ rec.onstop=()=>{
+  const url=URL.createObjectURL(new Blob(partes,{type:tipo}));
+  document.getElementById('video-final').src=url;
+  const a=document.getElementById('descargar'); a.href=url; a.style.display='block';
+  a.download='memo-quincena.'+(tipo.includes('mp4')?'mp4':'webm');
+  estado.textContent='Video listo. Descárgalo abajo.';
+ };
+ const inicio=performance.now(); rec.start(); fuente.start();
+ function dibujar(){
+  const t=(performance.now()-inicio)/1000;
+  if(t>=dur){rec.stop();return;}
+  const idx=Math.min(7,Math.floor(t/porEscena)), local=(t-idx*porEscena)/porEscena;
+  const img=imgs[idx], zoom=1+local*0.08;
+  const escala=Math.max(canvas.width/img.width,canvas.height/img.height)*zoom;
+  const w=img.width*escala,h=img.height*escala;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h);
+  estado.textContent=`Armando escena ${idx+1} de 8...`;
+  requestAnimationFrame(dibujar);
+ }
+ dibujar();
 }
 </script></body></html>
