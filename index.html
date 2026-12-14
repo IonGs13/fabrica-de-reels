@@ -85,19 +85,48 @@ function generar(){
  const problema=document.getElementById('problema').value;
  const aprender=document.getElementById('aprender').value;
  const truco=document.getElementById('truco').value;
- const idea=`${problema}, con ${quien.toLowerCase()}, para aprender a ${aprender.toLowerCase()}`;
  const gana=+document.getElementById('gana').value||2000;
  const debe=+document.getElementById('debe').value||0;
  const queda=gana*4-debe;
- const inicio=inicios[(version-1)%inicios.length](gana.toLocaleString('es-MX'));
+ const G=gana.toLocaleString('es-MX'), D=debe.toLocaleString('es-MX'), Q=queda.toLocaleString('es-MX');
+ const v=version-1;
+ const elige=(arr,extra=0)=>arr[(v+extra)%arr.length];
+ const inicio=elige(inicios)(G);
+ const escenasProblema={
+  'Deber en 3 lados':[`Memo debía en 3 lados y cada semana pagaba sin bajar nada. Eran ${D} pesos en total.`,`Tres deudas lo traían ahogado. Sumaban ${D} pesos y el sueldo no alcanzaba.`],
+  'Le piden prestado el día de cobro':[`Apenas cobraba y ya le estaban pidiendo prestado. Esta vez fueron ${D} pesos.`,`El día de cobro le pidieron ${D} pesos prestados, y su quincena se cayó antes de empezar.`],
+  'Gastos hormiga':[`Sin darse cuenta, los gastos chiquitos se le comieron ${D} pesos.`,`Café, recarga, antojos. Al final del mes eran ${D} pesos que ni vio pasar.`],
+  'La recarga se come su dinero':[`Recarga tras recarga, se le fueron ${D} pesos sin notarlo.`,`Su celular le estaba costando ${D} pesos y él ni cuenta se daba.`],
+  'Debe la renta':[`Llegó la renta y le faltaban ${D} pesos.`,`Debía ${D} pesos de renta y el cobro ya se había ido en otras cosas.`]
+ };
+ const metas={
+  'Salir de deudas':['aprendió a salir de deudas sin pedir otro préstamo','empezó a bajar sus deudas una por una'],
+  'Ahorrar aunque gane poco':['aprendió a ahorrar aunque ganara poco','empezó a guardar poquito cada semana'],
+  'Aprender a invertir desde poco':['aprendió a invertir desde poco, sin arriesgar lo de su casa','empezó a invertir con lo que le sobraba, paso a paso'],
+  'Finanzas personales básicas':['aprendió lo básico de su dinero, sin palabras raras','entendió a dónde se iba cada peso'],
+  'Usar el crédito sin caer':['aprendió a usar el crédito sin caer en la trampa','dejó de ver la tarjeta como dinero extra']
+ };
+ const trucos={
+  'Apartar antes de gastar':['apartó su dinero antes de gastar un solo peso','se pagó primero a él mismo y gastó lo que quedó'],
+  'Pagar primero la deuda con más interés':['pagó primero la deuda que más interés le cobraba','dejó de repartir poquito en todas y atacó la más cara'],
+  'Anotar cada peso':['anotó cada peso que salía de su cartera','escribió todo en una libreta y vio el hoyo'],
+  'Decir no a tiempo':['aprendió a decir no a tiempo, sin sentirse mal','dijo no antes de quedarse sin nada']
+ };
+ const conQuien=quien==='Memo solo'?'':elige([` Y ${quien.toLowerCase()} estaba ahí, viendo todo.`,` ${quien} se lo había advertido.`],1);
+ const lineaProblema=elige(escenasProblema[problema]||escenasProblema['Deber en 3 lados'],2)+conQuien;
+ const lineaTruco=elige(trucos[truco]||trucos['Apartar antes de gastar'],3);
+ const lineaMeta=elige(metas[aprender]||metas['Finanzas personales básicas'],4);
+ const lineaQueda=elige([`Con el mismo sueldo, le quedaron ${Q} pesos para respirar.`,`Sin ganar más, le sobraron ${Q} pesos.`,`La cuenta por fin dio: ${Q} pesos a su favor.`],5);
+ const frase=elige(['No eres pobre, estás desordenado. Te explico.','El dinero no se va solo, se va sin plan.','Ganar poco no es el problema. No tener orden, sí.'],6);
+ const envio=elige(['a quien vive al día, como Memo','a quien cobra y ya no tiene nada','a ese que debe en 3 lados','a quien siempre llega sin dinero a la quincena'],7);
  const texto=
 `[triste] ${inicio}
-El problema era este: ${idea.toLowerCase()}. Eran ${debe.toLocaleString('es-MX')} pesos.
+${lineaProblema}
 [pausa] La cuenta no daba.
-[calmado] ¿Qué hizo Memo? Su truco fue simple: ${truco.toLowerCase()}. Así empezó a ${aprender.toLowerCase()}, paso a paso, sin parecer asesor.
-Así, con el mismo sueldo, le quedaron ${queda.toLocaleString('es-MX')} pesos para respirar.
-[feliz] No eres pobre, estás desordenado. Te explico.
-[susurro] Comenta QUINCENA y mándaselo a quien vive al día, como Memo.`;
+[calmado] ¿Qué hizo Memo? ${lineaTruco.charAt(0).toUpperCase()+lineaTruco.slice(1)}. Así ${lineaMeta}.
+${lineaQueda}
+[feliz] ${frase}
+[susurro] Comenta QUINCENA y mándaselo ${envio}.`;
  document.getElementById('salida').textContent=texto;
  document.getElementById('texto-grande').value=problema.toUpperCase();
 }
