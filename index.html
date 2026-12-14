@@ -200,9 +200,12 @@ function cargarImagenes(e){
  const vista=document.getElementById('vista-imagenes'); vista.innerHTML='';
  files.forEach((f,i)=>{
   const img=document.createElement('img');
-  img.src=URL.createObjectURL(f); img.alt='Escena '+(i+1);
-  img.style.cssText='width:100%;border-radius:12px;aspect-ratio:9/16;object-fit:cover';
+  img.alt='Escena '+(i+1);
+  img.style.cssText='width:100%;border-radius:12px;aspect-ratio:9/16;object-fit:cover;background:#222';
   vista.appendChild(img);
+  const lector=new FileReader();
+  lector.onload=()=>{img.src=lector.result;};
+  lector.readAsDataURL(f);
  });
  document.getElementById('estado-imagenes').textContent=
   files.length===8?'Listo, las 8 escenas. Listo para armar el video.':`Van ${files.length} de 8. Te faltan ${8-files.length}.`;
@@ -211,7 +214,7 @@ async function armarVideo(){
  const estado=document.getElementById('estado-video');
  if(!archivoAudio||archivosImagenes.length!==8){estado.textContent='Te falta la voz o las 8 imágenes.';return;}
  estado.textContent='Armando video, espera a que termine la voz...';
- const imgs=await Promise.all(archivosImagenes.map(f=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.src=URL.createObjectURL(f);})));
+ const imgs=await Promise.all(archivosImagenes.map(f=>new Promise(res=>{const i=new Image();const lector=new FileReader();lector.onload=()=>{i.onload=()=>res(i);i.src=lector.result;};lector.readAsDataURL(f);})));
  const canvas=document.getElementById('lienzo'), ctx=canvas.getContext('2d');
  const audioCtx=new AudioContext();
  const buffer=await audioCtx.decodeAudioData(await archivoAudio.arrayBuffer());
