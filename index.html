@@ -43,6 +43,12 @@ h2{margin-top:32px}</style></head><body>
 <div id="escenas">Tu prompt de escenas sale aquí.</div>
 <button class="sec" onclick="copiarEscenas()">Copiar prompt de escenas</button>
 
+<h2>Voz</h2>
+<p class="sub">Elige el audio de NarrIA, escúchalo y revisa cuánto dura.</p>
+<input type="file" id="audio" accept="audio/*" onchange="cargarAudio(event)">
+<audio id="reproductor" controls style="width:100%;margin-top:16px"></audio>
+<div id="duracion" class="sub" style="margin-top:12px">Todavía no eliges audio.</div>
+
 <script>
 let version=0;
 const inicios=[
@@ -114,5 +120,15 @@ function generarEscenas(){
 function copiarEscenas(){
  navigator.clipboard.writeText(document.getElementById('escenas').textContent);
  alert('Prompt copiado.');
+}
+function cargarAudio(e){
+ const f=e.target.files[0]; if(!f) return;
+ const r=document.getElementById('reproductor');
+ r.src=URL.createObjectURL(f);
+ r.onloadedmetadata=()=>{
+  const s=Math.round(r.duration);
+  const aviso=s>=50&&s<=65?'Listo, cerca de 1 minuto.':(s>65?'Muy largo, hay que acortarlo.':'Muy corto, revisa el guión.');
+  document.getElementById('duracion').textContent=`Dura ${s} segundos. ${aviso}`;
+ };
 }
 </script></body></html>
