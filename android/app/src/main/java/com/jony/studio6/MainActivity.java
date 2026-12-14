@@ -8,6 +8,14 @@ import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.JavascriptInterface;
+import android.content.ContentValues;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import android.widget.Toast;
+import java.io.OutputStream;
 
 public class MainActivity extends Activity {
     private WebView web;
@@ -40,7 +48,32 @@ public class MainActivity extends Activity {
                 }
             }
         });
+        web.addJavascriptInterface(new Puente(), "Android");
         web.loadUrl("file:///android_asset/index.html");
+    }
+
+    public class Puente {
+        @JavascriptInterface
+        public void guardarVideo(String base64, String nombre, String tipo) {
+            try {
+                byte[] datos = Base64.decode(base64, Base64.DEFAULT);
+                ContentValues valores = new ContentValues();
+                valores.put(MediaStore.Downloads.DISPLAY_NAME, nombre);
+                valores.put(MediaStore.Downloads.MIME_TYPE, tipo);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    valores.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                }
+                Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, valores);
+                OutputStream salida = getContentResolver().openOutputStream(uri);
+                salida.write(datos);
+                salida.close();
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                    "Video guardado en Descargas", Toast.LENGTH_LONG).show());
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                    "No se pudo guardar el video", Toast.LENGTH_LONG).show());
+            }
+        }
     }
 
     @Override

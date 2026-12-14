@@ -235,11 +235,18 @@ async function armarVideo(){
  const rec=new MediaRecorder(stream,{mimeType:tipo}); const partes=[];
  rec.ondataavailable=e=>partes.push(e.data);
  rec.onstop=()=>{
-  const url=URL.createObjectURL(new Blob(partes,{type:tipo}));
+  const blobVideo=new Blob(partes,{type:tipo});
+  const url=URL.createObjectURL(blobVideo);
+  if(window.Android&&Android.guardarVideo){
+   const lector=new FileReader();
+   lector.onload=()=>Android.guardarVideo(lector.result.split(',')[1],
+    'memo-quincena.'+(tipo.includes('mp4')?'mp4':'webm'),tipo);
+   lector.readAsDataURL(blobVideo);
+  }
   document.getElementById('video-final').src=url;
   const a=document.getElementById('descargar'); a.href=url; a.style.display='block';
   a.download='memo-quincena.'+(tipo.includes('mp4')?'mp4':'webm');
-  estado.textContent='Video listo. Descárgalo abajo.';
+  estado.textContent=window.Android?'Video listo. Se guardó en tus Descargas.':'Video listo. Descárgalo abajo.';
  };
  const inicio=performance.now(); rec.start(); fuente.start();
  function dibujar(){
