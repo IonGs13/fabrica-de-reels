@@ -9,8 +9,9 @@ label{display:block;margin:14px 0 6px;color:#ccc}
 select,input,textarea{width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #333;background:#1c1c1c;color:#fff;font-size:16px}
 button{width:100%;padding:16px;margin-top:16px;border:0;border-radius:14px;background:#22c55e;color:#000;font-size:18px;font-weight:700}
 button.sec{background:#fff}
-#salida{white-space:pre-wrap;background:#1c1c1c;padding:16px;border-radius:14px;margin-top:16px;line-height:1.5;min-height:120px}
-</style></head><body>
+#salida,#escenas{white-space:pre-wrap;background:#1c1c1c;padding:16px;border-radius:14px;margin-top:16px;line-height:1.5;min-height:120px}
+.escena{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+h2{margin-top:32px}</style></head><body>
 <h1>Studio 6</h1><p class="sub">Fábrica de Reels · Memo Quincena</p>
 
 <label>1. ¿Quién sale con Memo?</label>
@@ -33,6 +34,13 @@ button.sec{background:#fff}
 <button onclick="generar()">Generar guión</button>
 <div id="salida">Tu guión sale aquí.</div>
 <button class="sec" onclick="copiar()">Copiar para NarrIA</button>
+
+<h2>Escenas</h2>
+<p class="sub">Para cada escena: quién sale y dónde pasa.</p>
+<div id="lista-escenas"></div>
+<button onclick="generarEscenas()">Generar prompt de las 8 escenas</button>
+<div id="escenas">Tu prompt de escenas sale aquí.</div>
+<button class="sec" onclick="copiarEscenas()">Copiar prompt de escenas</button>
 
 <script>
 let version=0;
@@ -65,5 +73,33 @@ Así, con el mismo sueldo, le quedaron ${queda.toLocaleString('es-MX')} pesos pa
 function copiar(){
  navigator.clipboard.writeText(document.getElementById('salida').textContent);
  alert('Guión copiado. Pégalo en NarrIA.');
+}
+const personajes={
+ 'Memo':'Memo, hombre mexicano de 28 años, cabello negro corto, barba corta, playera azul lisa, pantalón de mezclilla, ojos de punto, dibujo animado simple',
+ 'Su mamá':'la mamá de Memo, 55 años, cabello recogido, blusa morada, pantalón negro, ojos de punto, dibujo animado simple',
+ 'Neto':'Neto el prestamista, sombrero y chamarra café, camisa y pantalón beige, bigote y barba corta, ojos de punto, dibujo animado simple',
+ 'Chuy':'Chuy, piel más clara, delgado, camisa verde de botones fajada, chino beige, mocasines cafés, ojos de punto, dibujo animado simple',
+ 'Dan':'Dan, amigo gastador, más gordito y descuidado, playera naranja, ojos de punto, dibujo animado simple'
+};
+const lugares=['En su casa','En la tienda','En la calle','En el trabajo'];
+const lista=document.getElementById('lista-escenas');
+for(let i=1;i<=8;i++){
+ const d=document.createElement('div');d.className='escena';
+ d.innerHTML=`<select id="q${i}">${Object.keys(personajes).map(p=>`<option>${p}</option>`).join('')}</select>
+ <select id="d${i}">${lugares.map(l=>`<option>${l}</option>`).join('')}</select>`;
+ lista.appendChild(d);
+}
+function generarEscenas(){
+ let t='Genera 8 imágenes verticales, una por escena, mismo estilo, sin texto:\n';
+ for(let i=1;i<=8;i++){
+  const q=document.getElementById('q'+i).value;
+  const d=document.getElementById('d'+i).value;
+  t+=`Escena ${i}: ${personajes[q]}, ${d.toLowerCase()}, fondo real del lugar.\n`;
+ }
+ document.getElementById('escenas').textContent=t;
+}
+function copiarEscenas(){
+ navigator.clipboard.writeText(document.getElementById('escenas').textContent);
+ alert('Prompt copiado.');
 }
 </script></body></html>
