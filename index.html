@@ -83,7 +83,7 @@ const personajes={
  'Dan':'Dan, amigo gastador, más gordito y descuidado, playera naranja, ojos de punto, dibujo animado simple'
 };
 const lugares=['En su casa','En la tienda','En la calle','En el trabajo'];
-const acompanantes=['Solo','Con su mamá','Con Neto','Con Chuy','Con Dan','Con todos'];
+const acompanantes=['Memo','Su mamá','Neto','Chuy','Dan'];
 const acciones=['Está preocupado contando su dinero','Está pagando una deuda','Está apartando dinero para ahorrar','Está aprendiendo a invertir','Está hablando y explicando','Está diciendo que no a un gasto','Está feliz porque le alcanzó','Está anotando cada peso en una libreta'];
 const lista=document.getElementById('lista-escenas');
 for(let i=1;i<=8;i++){
@@ -93,8 +93,8 @@ for(let i=1;i<=8;i++){
  <select id="p${i}">${Object.keys(personajes).map(p=>`<option>${p}</option>`).join('')}</select>
  <label>Dónde</label>
  <select id="d${i}">${lugares.map(l=>`<option>${l}</option>`).join('')}</select>
- <label>Con quién o quiénes está</label>
- <select id="c${i}">${acompanantes.map(a=>`<option>${a}</option>`).join('')}</select>
+ <label>Con quién o quiénes está (elige todos los que quieras)</label>
+ ${acompanantes.map(a=>`<label style="display:inline-block;margin:6px 12px 6px 0"><input type="checkbox" class="c${i}" value="${a}" style="width:auto"> ${a}</label>`).join('')}
  <label>Qué hacen</label>
  <select id="a${i}">${acciones.map(a=>`<option>${a}</option>`).join('')}</select>`;
  lista.appendChild(d);
@@ -104,7 +104,8 @@ function generarEscenas(){
  for(let i=1;i<=8;i++){
   const p=document.getElementById('p'+i).value;
   const d=document.getElementById('d'+i).value;
-  const c=document.getElementById('c'+i).value;
+  const elegidos=[...document.querySelectorAll('.c'+i+':checked')].map(x=>personajes[x.value]);
+  const c=elegidos.length?('con '+elegidos.join(', ')):'solo';
   const a=document.getElementById('a'+i).value;
   t+=`Escena ${i}: Protagonista ${personajes[p]}, ${d.toLowerCase()}, ${c.toLowerCase()}, ${a.toLowerCase()}, fondo real del lugar.\n`;
  }
