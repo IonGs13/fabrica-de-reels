@@ -60,6 +60,10 @@ h2{margin-top:32px}</style></head><body>
 <label>Color de la caja</label>
 <input type="color" id="color-caja" value="#16a34a" style="height:56px;padding:6px">
 <p class="sub">Los números salen solos del guión, cuando toca decirlos.</p>
+<label>Música de fondo (opcional)</label>
+<input type="file" id="musica" accept="audio/*" onchange="archivoMusica=this.files[0]">
+<label>Volumen de la música</label>
+<input type="range" id="volumen-musica" min="0" max="50" value="10">
 <button onclick="armarVideo()">Armar video</button>
 <div id="estado-video" class="sub" style="margin-top:12px">Primero sube voz y las 8 imágenes.</div>
 <video id="video-final" controls style="width:100%;margin-top:12px;border-radius:14px"></video>
@@ -67,7 +71,7 @@ h2{margin-top:32px}</style></head><body>
 <canvas id="lienzo" width="720" height="1280" style="display:none"></canvas>
 
 <script>
-let version=0, archivoAudio=null, archivosImagenes=[];
+let version=0, archivoAudio=null, archivosImagenes=[], archivoMusica=null;
 const inicios=[
  g=>`Memo ganaba ${g} pesos a la semana. Y aun así, no le alcanzaba.`,
  g=>`Haz esta cuenta conmigo. Memo cobra ${g} pesos, y el dinero se le va en días.`,
@@ -171,6 +175,15 @@ async function armarVideo(){
  const dur=buffer.duration, porEscena=dur/8;
  const destino=audioCtx.createMediaStreamDestination();
  const fuente=audioCtx.createBufferSource(); fuente.buffer=buffer; fuente.connect(destino);
+ if(archivoMusica){
+  try{
+   const musicaBuffer=await audioCtx.decodeAudioData(await archivoMusica.arrayBuffer());
+   const musica=audioCtx.createBufferSource(); musica.buffer=musicaBuffer; musica.loop=true;
+   const ganancia=audioCtx.createGain(); ganancia.gain.value=(+document.getElementById('volumen-musica').value||10)/100;
+   musica.connect(ganancia); ganancia.connect(destino);
+   musica.start(); musica.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+ }
  const stream=new MediaStream([...canvas.captureStream(30).getVideoTracks(),...destino.stream.getAudioTracks()]);
  const tipo=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm';
  const rec=new MediaRecorder(stream,{mimeType:tipo}); const partes=[];
