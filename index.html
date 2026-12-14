@@ -77,7 +77,12 @@ let version=0, archivoAudio=null, archivosImagenes=[], archivoMusica=null;
 const inicios=[
  g=>`Memo ganaba ${g} pesos a la semana. Y aun así, no le alcanzaba.`,
  g=>`Haz esta cuenta conmigo. Memo cobra ${g} pesos, y el dinero se le va en días.`,
- g=>`¿Te ha pasado? Cobras, pagas, y ya no queda nada. A Memo también.`
+ g=>`¿Te ha pasado? Cobras, pagas, y ya no queda nada. A Memo también.`,
+ g=>`Memo cobraba ${g} pesos y a los 3 días ya estaba pidiendo prestado.`,
+ g=>`Esto le pasó a Memo el día que cobró ${g} pesos.`,
+ g=>`Si ganas ${g} pesos a la semana, escucha lo que hizo Memo.`,
+ g=>`Memo no ganaba mal. Ganaba ${g} pesos, pero no tenía orden.`,
+ g=>`Otra quincena, el mismo problema. Memo cobraba ${g} pesos y no le rendía.`
 ];
 function generar(){
  version++;
@@ -90,7 +95,13 @@ function generar(){
  const queda=gana*4-debe;
  const G=gana.toLocaleString('es-MX'), D=debe.toLocaleString('es-MX'), Q=queda.toLocaleString('es-MX');
  const v=version-1;
- const elige=(arr,extra=0)=>arr[(v+extra)%arr.length];
+ const elige=(arr,extra=0)=>{
+  const clave=arr.length+'-'+extra;
+  let i=Math.floor(Math.random()*arr.length);
+  if(arr.length>1&&window._ultimo&&window._ultimo[clave]===i) i=(i+1)%arr.length;
+  window._ultimo=window._ultimo||{}; window._ultimo[clave]=i;
+  return arr[i];
+ };
  const inicio=elige(inicios)(G);
  const escenasProblema={
   'Deber en 3 lados':[`Memo debía en 3 lados y cada semana pagaba sin bajar nada. Eran ${D} pesos en total.`,`Tres deudas lo traían ahogado. Sumaban ${D} pesos y el sueldo no alcanzaba.`],
