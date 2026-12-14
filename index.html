@@ -49,6 +49,12 @@ h2{margin-top:32px}</style></head><body>
 <audio id="reproductor" controls style="width:100%;margin-top:16px"></audio>
 <div id="duracion" class="sub" style="margin-top:12px">Todavía no eliges audio.</div>
 
+<h2>Imágenes de las escenas</h2>
+<p class="sub">Sube las 8 imágenes en orden.</p>
+<input type="file" id="imagenes" accept="image/*" multiple onchange="cargarImagenes(event)">
+<div id="estado-imagenes" class="sub" style="margin-top:12px">Todavía no subes imágenes.</div>
+<div id="vista-imagenes" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"></div>
+
 <script>
 let version=0;
 const inicios=[
@@ -130,5 +136,17 @@ function cargarAudio(e){
   const aviso=s>=50&&s<=65?'Listo, cerca de 1 minuto.':(s>65?'Muy largo, hay que acortarlo.':'Muy corto, revisa el guión.');
   document.getElementById('duracion').textContent=`Dura ${s} segundos. ${aviso}`;
  };
+}
+function cargarImagenes(e){
+ const files=[...e.target.files].slice(0,8);
+ const vista=document.getElementById('vista-imagenes'); vista.innerHTML='';
+ files.forEach((f,i)=>{
+  const img=document.createElement('img');
+  img.src=URL.createObjectURL(f); img.alt='Escena '+(i+1);
+  img.style.cssText='width:100%;border-radius:12px;aspect-ratio:9/16;object-fit:cover';
+  vista.appendChild(img);
+ });
+ document.getElementById('estado-imagenes').textContent=
+  files.length===8?'Listo, las 8 escenas. Listo para armar el video.':`Van ${files.length} de 8. Te faltan ${8-files.length}.`;
 }
 </script></body></html>
