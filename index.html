@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio 6 — Fábrica de Reels</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#111;color:#fff;margin:0;padding:20px}
+h1{font-size:28px;margin:0}.sub{color:#aaa;margin:4px 0 20px}
+label{display:block;margin:14px 0 6px;color:#ccc}
+select,input,textarea{width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid #333;background:#1c1c1c;color:#fff;font-size:16px}
+button{width:100%;padding:16px;margin-top:16px;border:0;border-radius:14px;background:#22c55e;color:#000;font-size:18px;font-weight:700}
+button.sec{background:#fff}
+#salida{white-space:pre-wrap;background:#1c1c1c;padding:16px;border-radius:14px;margin-top:16px;line-height:1.5;min-height:120px}
+</style></head><body>
+<h1>Studio 6</h1><p class="sub">Fábrica de Reels · Memo Quincena</p>
+
+<label>1. ¿Quién sale con Memo?</label>
+<select id="quien"><option>Memo solo</option><option>Su mamá</option><option>Neto, el prestamista</option><option>Chuy, el amigo cuidado</option><option>Dan, el amigo gastador</option></select>
+
+<label>2. ¿Cuál es el problema?</label>
+<select id="problema"><option>Deber en 3 lados</option><option>Le piden prestado el día de cobro</option><option>Gastos hormiga</option><option>La recarga se come su dinero</option><option>Debe la renta</option></select>
+
+<label>3. ¿Qué va a aprender la gente?</label>
+<select id="aprender"><option>Salir de deudas</option><option>Ahorrar aunque gane poco</option><option>Aprender a invertir desde poco</option><option>Finanzas personales básicas</option><option>Usar el crédito sin caer</option></select>
+
+<label>4. ¿Cuál es el truco?</label>
+<select id="truco"><option>Apartar antes de gastar</option><option>Pagar primero la deuda con más interés</option><option>Anotar cada peso</option><option>Decir no a tiempo</option></select>
+
+<label>5. ¿Cuánto gana Memo a la semana?</label>
+<input id="gana" type="number" value="2000">
+<label>6. ¿Cuánto debe o gasta en el problema?</label>
+<input id="debe" type="number" value="9500">
+
+<button onclick="generar()">Generar guión</button>
+<div id="salida">Tu guión sale aquí.</div>
+<button class="sec" onclick="copiar()">Copiar para NarrIA</button>
+
+<script>
+let version=0;
+const inicios=[
+ g=>`Memo ganaba ${g} pesos a la semana. Y aun así, no le alcanzaba.`,
+ g=>`Haz esta cuenta conmigo. Memo cobra ${g} pesos, y el dinero se le va en días.`,
+ g=>`¿Te ha pasado? Cobras, pagas, y ya no queda nada. A Memo también.`
+];
+function generar(){
+ version++;
+ const quien=document.getElementById('quien').value;
+ const problema=document.getElementById('problema').value;
+ const aprender=document.getElementById('aprender').value;
+ const truco=document.getElementById('truco').value;
+ const idea=`${problema}, con ${quien.toLowerCase()}, para aprender a ${aprender.toLowerCase()}`;
+ const gana=+document.getElementById('gana').value||2000;
+ const debe=+document.getElementById('debe').value||0;
+ const queda=gana*4-debe;
+ const inicio=inicios[(version-1)%inicios.length](gana.toLocaleString('es-MX'));
+ const texto=
+`[triste] ${inicio}
+El problema era este: ${idea.toLowerCase()}. Eran ${debe.toLocaleString('es-MX')} pesos.
+[pausa] La cuenta no daba.
+[calmado] ¿Qué hizo Memo? Su truco fue simple: ${truco.toLowerCase()}. Así empezó a ${aprender.toLowerCase()}, paso a paso, sin parecer asesor.
+Así, con el mismo sueldo, le quedaron ${queda.toLocaleString('es-MX')} pesos para respirar.
+[feliz] No eres pobre, estás desordenado. Te explico.
+[susurro] Comenta QUINCENA y mándaselo a quien vive al día, como Memo.`;
+ document.getElementById('salida').textContent=texto;
+}
+function copiar(){
+ navigator.clipboard.writeText(document.getElementById('salida').textContent);
+ alert('Guión copiado. Pégalo en NarrIA.');
+}
+</script></body></html>
