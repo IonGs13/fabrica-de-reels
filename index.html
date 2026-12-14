@@ -10,7 +10,8 @@ select,input,textarea{width:100%;box-sizing:border-box;padding:14px;border-radiu
 button{width:100%;padding:16px;margin-top:16px;border:0;border-radius:14px;background:#22c55e;color:#000;font-size:18px;font-weight:700}
 button.sec{background:#fff}
 #salida,#escenas{white-space:pre-wrap;background:#1c1c1c;padding:16px;border-radius:14px;margin-top:16px;line-height:1.5;min-height:120px}
-.escena{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.escena{background:#1c1c1c;border:1px solid #333;border-radius:14px;padding:14px;margin-top:14px}
+.escena h3{margin:0 0 4px}
 h2{margin-top:32px}</style></head><body>
 <h1>Studio 6</h1><p class="sub">Fábrica de Reels · Memo Quincena</p>
 
@@ -36,7 +37,7 @@ h2{margin-top:32px}</style></head><body>
 <button class="sec" onclick="copiar()">Copiar para NarrIA</button>
 
 <h2>Escenas</h2>
-<p class="sub">Para cada escena: quién sale y dónde pasa.</p>
+<p class="sub">Cada escena: protagonista, dónde, con quién y qué hacen. Memo sale en todas, si quieres lo cambias.</p>
 <div id="lista-escenas"></div>
 <button onclick="generarEscenas()">Generar prompt de las 8 escenas</button>
 <div id="escenas">Tu prompt de escenas sale aquí.</div>
@@ -82,19 +83,30 @@ const personajes={
  'Dan':'Dan, amigo gastador, más gordito y descuidado, playera naranja, ojos de punto, dibujo animado simple'
 };
 const lugares=['En su casa','En la tienda','En la calle','En el trabajo'];
+const acompanantes=['Solo','Con su mamá','Con Neto','Con Chuy','Con Dan','Con todos'];
+const acciones=['Está preocupado contando su dinero','Está pagando una deuda','Está apartando dinero para ahorrar','Está aprendiendo a invertir','Está hablando y explicando','Está diciendo que no a un gasto','Está feliz porque le alcanzó','Está anotando cada peso en una libreta'];
 const lista=document.getElementById('lista-escenas');
 for(let i=1;i<=8;i++){
  const d=document.createElement('div');d.className='escena';
- d.innerHTML=`<select id="q${i}">${Object.keys(personajes).map(p=>`<option>${p}</option>`).join('')}</select>
- <select id="d${i}">${lugares.map(l=>`<option>${l}</option>`).join('')}</select>`;
+ d.innerHTML=`<h3>Escena ${i}</h3>
+ <label>Protagonista</label>
+ <select id="p${i}">${Object.keys(personajes).map(p=>`<option>${p}</option>`).join('')}</select>
+ <label>Dónde</label>
+ <select id="d${i}">${lugares.map(l=>`<option>${l}</option>`).join('')}</select>
+ <label>Con quién o quiénes está</label>
+ <select id="c${i}">${acompanantes.map(a=>`<option>${a}</option>`).join('')}</select>
+ <label>Qué hacen</label>
+ <select id="a${i}">${acciones.map(a=>`<option>${a}</option>`).join('')}</select>`;
  lista.appendChild(d);
 }
 function generarEscenas(){
  let t='Genera 8 imágenes verticales, una por escena, mismo estilo, sin texto:\n';
  for(let i=1;i<=8;i++){
-  const q=document.getElementById('q'+i).value;
+  const p=document.getElementById('p'+i).value;
   const d=document.getElementById('d'+i).value;
-  t+=`Escena ${i}: ${personajes[q]}, ${d.toLowerCase()}, fondo real del lugar.\n`;
+  const c=document.getElementById('c'+i).value;
+  const a=document.getElementById('a'+i).value;
+  t+=`Escena ${i}: Protagonista ${personajes[p]}, ${d.toLowerCase()}, ${c.toLowerCase()}, ${a.toLowerCase()}, fondo real del lugar.\n`;
  }
  document.getElementById('escenas').textContent=t;
 }
