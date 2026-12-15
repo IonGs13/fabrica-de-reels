@@ -290,9 +290,34 @@ function llenarEscenas(d,temaKey){
  if(typeof generarEscenas==='function')generarEscenas();
 }
 
+
+// Tres estructuras completas, no solo el hook: cambia el orden y las frases puente.
+function otraEstructura(lineas,v){
+ const sinTag=t=>t.replace(/^\[[^\]]+\]\s*/,'');
+ const [hook,ayuda,cuenta,aparta,resultado,truco,cierre]=lineas;
+ if(v===1)return [
+  hook,
+  '[pausa] '+sinTag(cuenta).replace('Haz la cuenta simple.','Mira los números, sin miedo.'),
+  aparta,
+  resultado,
+  ayuda,
+  truco.replace('El truco no es','La clave no es'),
+  cierre];
+ if(v===2)return [
+  '[triste] '+sinTag(cuenta).replace('Haz la cuenta simple.','Primero los números, porque ahí está el problema.'),
+  hook,
+  truco,
+  aparta.replace('Apartas','La salida es apartar').replace('Aparta','La salida es apartar'),
+  resultado,
+  ayuda,
+  cierre];
+ return lineas;
+}
+
 function generar(otro,mantenerVariante){
  const temaKey=$('tema').value;
- if(otro&&temaKey===ultimoTema)varianteActual++;
+ // Generar guion siempre da uno nuevo: si ya hay guion de este tema, avanza la estructura.
+ if(temaKey===ultimoTema&&(otro||$('salida').textContent.trim().length>30))varianteActual++;
  if(temaKey!==ultimoTema&&!mantenerVariante)varianteActual=0;
  ultimoTema=temaKey; version++;
  const d=datos();
@@ -301,7 +326,7 @@ function generar(otro,mantenerVariante){
   return;
  }
  const g=GUIONES[temaKey](d);
- const texto=g.lineas.join('\n');
+ const texto=otraEstructura(g.lineas,d.v).join('\n');
  $('salida').textContent=texto;
  $('texto-grande').value=TEMAS[temaKey].textoGrande;
  $('numeros').textContent='Números para la caja, en orden: '+g.numeros.join(' · ');
