@@ -538,12 +538,15 @@ async function armarVideo(){
   }catch(e){}
  }
  const stream=new MediaStream([...canvas.captureStream(30).getVideoTracks(),...destino.stream.getAudioTracks()]);
- const tipo=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm';
- const rec=new MediaRecorder(stream,{mimeType:tipo}); const partes=[];
+ // MP4 real para Facebook: video H.264 + audio AAC. Si el cel no lo
+ // soporta, WebM con su nombre honesto, nunca VP9 disfrazado de MP4.
+ const candidatos=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=h264,aac','video/webm;codecs=vp9,opus','video/webm'];
+ const tipo=candidatos.find(c=>MediaRecorder.isTypeSupported(c))||'video/webm';
+ const rec=new MediaRecorder(stream,{mimeType:tipo,videoBitsPerSecond:2500000,audioBitsPerSecond:128000}); const partes=[];
  rec.ondataavailable=e=>partes.push(e.data);
  rec.onstop=()=>{
   blobVideoFinal=new Blob(partes,{type:tipo});
-  tipoVideoFinal=tipo;
+  tipoVideoFinal=tipo.split(';')[0];
   const f=new Date(), p=n=>String(n).padStart(2,'0');
   nombreVideoFinal='memo-quincena-'+f.getFullYear()+p(f.getMonth()+1)+p(f.getDate())+'-'+p(f.getHours())+p(f.getMinutes())+p(f.getSeconds())+'.'+(tipo.includes('mp4')?'mp4':'webm');
   document.getElementById('video-final').src=URL.createObjectURL(blobVideoFinal);
