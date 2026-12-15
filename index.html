@@ -541,7 +541,9 @@ function recortarSilencios(buffer,audioCtx){
 async function armarVideo(){
  const estado=document.getElementById('estado-video');
  if(!archivoAudio||casillasImagenes.filter(Boolean).length!==8){estado.textContent='Te falta la voz o las 8 imágenes.';return;}
- estado.textContent='Armando video, espera a que termine la voz...';
+ estado.textContent='Armando video, no salgas de la app ni apagues la pantalla...';
+ let bloqueoPantalla=null;
+ try{ if(navigator.wakeLock) bloqueoPantalla=await navigator.wakeLock.request('screen'); }catch(e){}
  const imgs=await Promise.all(casillasImagenes.map(f=>new Promise(res=>{const i=new Image();const lector=new FileReader();lector.onload=()=>{i.onload=()=>res(i);i.src=lector.result;};lector.readAsDataURL(f);})));
  const canvas=document.getElementById('lienzo'), ctx=canvas.getContext('2d');
  const audioCtx=new AudioContext();
@@ -580,6 +582,7 @@ async function armarVideo(){
   const b=document.getElementById('descargar');
   b.style.display='block'; b.disabled=false; b.textContent='Guardar video en Descargas';
   estado.textContent='Video listo. Toca el botón azul para guardarlo en tus Descargas.';
+  if(bloqueoPantalla){ bloqueoPantalla.release().catch(()=>{}); bloqueoPantalla=null; }
  };
  const palabrasGuion=document.getElementById('salida').textContent.replace(/\[[^\]]+\]/g,'').trim().split(/\s+/).filter(Boolean);
  const pesos=palabrasGuion.map(w=>0.55+w.replace(/[^\p{L}\p{N}]/gu,'').length*0.09+(/[.!?]$/.test(w)?0.4:/[,;:]$/.test(w)?0.2:0));
@@ -640,9 +643,9 @@ async function armarVideo(){
    ctx.fillText(caja,canvas.width/2,canvas.height-255);
   }
   estado.textContent=`Armando escena ${idx+1} de 8...`;
-  requestAnimationFrame(dibujar);
  }
  dibujar();
+ const temporizador=setInterval(()=>{ if(performance.now()-inicio>=dur*1000) clearInterval(temporizador); else dibujar(); },33);
 }
 </script>
 <nav id="barra-inferior">
