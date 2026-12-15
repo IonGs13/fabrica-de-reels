@@ -32,23 +32,49 @@ a{color:#1f6bff}
 <h1>Studio 6</h1><p class="sub">Fábrica de Reels · Memo Quincena</p>
 
 
-<label>1. ¿Cuál es el problema?</label>
-<select id="problema"><option>Deber en 3 lados</option><option>Le piden prestado el día de cobro</option><option>Gastos hormiga</option><option>La recarga se come su dinero</option><option>Debe la renta</option></select>
+<label>1. ¿Cuál es el tema?</label>
+<select id="tema" onchange="aplicarTema()">
+<option value="aguinaldo">Aguinaldo</option>
+<option value="deudas">Deudas</option>
+<option value="prestado">Le piden prestado</option>
+<option value="hormiga">Gastos hormiga</option>
+<option value="renta">Renta</option>
+<option value="credito">Crédito</option>
+<option value="ahorro">Ahorro</option>
+<option value="inversion">Inversión desde poco</option>
+</select>
 
-<label>2. ¿Qué va a aprender la gente?</label>
-<select id="aprender"><option>Salir de deudas</option><option>Ahorrar aunque gane poco</option><option>Aprender a invertir desde poco</option><option>Finanzas personales básicas</option><option>Usar el crédito sin caer</option></select>
+<label>2. ¿Quién se equivoca?</label>
+<select id="quien">
+<option>Dan</option><option>Memo</option><option>Su mamá</option><option>Neto</option><option>Chuy</option>
+</select>
 
-<label>3. ¿Cuál es el truco?</label>
-<select id="truco"><option>Apartar antes de gastar</option><option>Pagar primero la deuda con más interés</option><option>Anotar cada peso</option><option>Decir no a tiempo</option></select>
+<label>3. Dato o fecha importante</label>
+<input id="dato" type="text">
 
-<label>4. ¿Cuánto gana Memo a la semana?</label>
-<input id="gana" type="number" value="2000">
-<label>5. ¿Cuánto debe o gasta en el problema?</label>
-<input id="debe" type="number" value="9500">
+<label>4. Cantidad principal ($)</label>
+<input id="cantidad" type="number" min="1">
 
-<button onclick="generar()">Generar guión</button>
-<div id="salida">Tu guión sale aquí.</div>
+<label>5. Porcentaje a apartar o atacar (%)</label>
+<input id="porcentaje" type="number" min="1" max="90">
+
+<label>6. ¿Para qué sirve ese dinero?</label>
+<input id="paraque" type="text">
+
+<button onclick="generar(false)">Generar guión</button>
+<button class="sec" onclick="generar(true)">Otro guión, otra estructura</button>
+<button class="sec" onclick="sorprendeme()">Sorpréndeme</button>
+<div id="salida" contenteditable="true">Tu guión sale aquí. Puedes tocarlo y corregirlo.</div>
+<div id="revision" class="sub" style="text-align:left;margin-top:12px"></div>
+<div id="numeros" class="sub" style="text-align:left;margin-top:6px"></div>
 <button class="sec" onclick="copiar()">Copiar para NarrIA</button>
+<button class="sec" onclick="guardarAprobado()">Guardar como guión aprobado</button>
+
+<label>Guiones aprobados (tus moldes)</label>
+<select id="aprobados"></select>
+<button class="sec" onclick="cargarAprobado()">Cargar guión aprobado</button>
+<button class="sec" onclick="borrarAprobado()">Borrar guión aprobado</button>
+
 
 <h2>Escenas</h2>
 <p class="sub">Cada escena: protagonista, dónde, con quién y qué hacen. Memo sale en todas, si quieres lo cambias.</p>
@@ -87,76 +113,254 @@ a{color:#1f6bff}
 <canvas id="lienzo" width="720" height="1280" style="display:none"></canvas>
 
 <script>
+
 let version=0, archivoAudio=null, archivosImagenes=[], archivoMusica=null;
-const inicios=[
- g=>`Memo ganaba ${g} pesos a la semana. Y aun así, no le alcanzaba.`,
- g=>`Haz esta cuenta conmigo. Memo cobra ${g} pesos, y el dinero se le va en días.`,
- g=>`¿Te ha pasado? Cobras, pagas, y ya no queda nada. A Memo también.`,
- g=>`Memo cobraba ${g} pesos y a los 3 días ya estaba pidiendo prestado.`,
- g=>`Esto le pasó a Memo el día que cobró ${g} pesos.`,
- g=>`Si ganas ${g} pesos a la semana, escucha lo que hizo Memo.`,
- g=>`Memo no ganaba mal. Ganaba ${g} pesos, pero no tenía orden.`,
- g=>`Otra quincena, el mismo problema. Memo cobraba ${g} pesos y no le rendía.`
-];
-function generar(){
- version++;
- const quien='Memo solo'; // quien sale se elige en la parte de Escenas
- const problema=document.getElementById('problema').value;
- const aprender=document.getElementById('aprender').value;
- const truco=document.getElementById('truco').value;
- const gana=+document.getElementById('gana').value||2000;
- const debe=+document.getElementById('debe').value||0;
- const queda=gana*4-debe;
- const G=gana.toLocaleString('es-MX'), D=debe.toLocaleString('es-MX'), Q=queda.toLocaleString('es-MX');
- const v=version-1;
- const elige=(arr,extra=0)=>{
-  const clave=arr.length+'-'+extra;
-  let i=Math.floor(Math.random()*arr.length);
-  if(arr.length>1&&window._ultimo&&window._ultimo[clave]===i) i=(i+1)%arr.length;
-  window._ultimo=window._ultimo||{}; window._ultimo[clave]=i;
-  return arr[i];
- };
- const inicio=elige(inicios)(G);
- const escenasProblema={
-  'Deber en 3 lados':[`Memo debía en 3 lados y cada semana pagaba sin bajar nada. Eran ${D} pesos en total.`,`Tres deudas lo traían ahogado. Sumaban ${D} pesos y el sueldo no alcanzaba.`],
-  'Le piden prestado el día de cobro':[`Apenas cobraba y ya le estaban pidiendo prestado. Esta vez fueron ${D} pesos.`,`El día de cobro le pidieron ${D} pesos prestados, y su quincena se cayó antes de empezar.`],
-  'Gastos hormiga':[`Sin darse cuenta, los gastos chiquitos se le comieron ${D} pesos.`,`Café, recarga, antojos. Al final del mes eran ${D} pesos que ni vio pasar.`],
-  'La recarga se come su dinero':[`Recarga tras recarga, se le fueron ${D} pesos sin notarlo.`,`Su celular le estaba costando ${D} pesos y él ni cuenta se daba.`],
-  'Debe la renta':[`Llegó la renta y le faltaban ${D} pesos.`,`Debía ${D} pesos de renta y el cobro ya se había ido en otras cosas.`]
- };
- const metas={
-  'Salir de deudas':['aprendió a salir de deudas sin pedir otro préstamo','empezó a bajar sus deudas una por una'],
-  'Ahorrar aunque gane poco':['aprendió a ahorrar aunque ganara poco','empezó a guardar poquito cada semana'],
-  'Aprender a invertir desde poco':['aprendió a invertir desde poco, sin arriesgar lo de su casa','empezó a invertir con lo que le sobraba, paso a paso'],
-  'Finanzas personales básicas':['aprendió lo básico de su dinero, sin palabras raras','entendió a dónde se iba cada peso'],
-  'Usar el crédito sin caer':['aprendió a usar el crédito sin caer en la trampa','dejó de ver la tarjeta como dinero extra']
- };
- const trucos={
-  'Apartar antes de gastar':['apartó su dinero antes de gastar un solo peso','se pagó primero a él mismo y gastó lo que quedó'],
-  'Pagar primero la deuda con más interés':['pagó primero la deuda que más interés le cobraba','dejó de repartir poquito en todas y atacó la más cara'],
-  'Anotar cada peso':['anotó cada peso que salía de su cartera','escribió todo en una libreta y vio el hoyo'],
-  'Decir no a tiempo':['aprendió a decir no a tiempo, sin sentirse mal','dijo no antes de quedarse sin nada']
- };
- const conQuien=quien==='Memo solo'?'':elige([` Y ${quien.toLowerCase()} estaba ahí, viendo todo.`,` ${quien} se lo había advertido.`],1);
- const lineaProblema=elige(escenasProblema[problema]||escenasProblema['Deber en 3 lados'],2)+conQuien;
- const lineaTruco=elige(trucos[truco]||trucos['Apartar antes de gastar'],3);
- const lineaMeta=elige(metas[aprender]||metas['Finanzas personales básicas'],4);
- const lineaQueda=elige([`Con el mismo sueldo, le quedaron ${Q} pesos para respirar.`,`Sin ganar más, le sobraron ${Q} pesos.`,`La cuenta por fin dio: ${Q} pesos a su favor.`],5);
- const frase=elige(['No eres pobre, estás desordenado. Te explico.','El dinero no se va solo, se va sin plan.','Ganar poco no es el problema. No tener orden, sí.'],6);
- const envio=elige(['a quien vive al día, como Memo','a quien cobra y ya no tiene nada','a ese que debe en 3 lados','a quien siempre llega sin dinero a la quincena'],7);
- const texto=
-`[triste] ${inicio}
-${lineaProblema}
-[pausa] La cuenta no daba.
-[calmado] ¿Qué hizo Memo? ${lineaTruco.charAt(0).toUpperCase()+lineaTruco.slice(1)}. Así ${lineaMeta}.
-${lineaQueda}
-[feliz] ${frase}
-[susurro] Comenta QUINCENA y mándaselo ${envio}.`;
- document.getElementById('salida').textContent=texto;
- document.getElementById('texto-grande').value=problema.toUpperCase();
+let varianteActual=0, ultimoTema='';
+const $=id=>document.getElementById(id);
+const fmt=n=>'$'+Math.round(n).toLocaleString('es-MX');
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+const sinPunto=t=>t.trim().replace(/\.+$/,'');
+
+const TEMAS={
+ aguinaldo:{dato:'tu patrón tiene hasta el 19 de diciembre para pagártelo, y el mínimo es 15 días de salario',cantidad:10000,porcentaje:20,paraque:'colchón para enero, cuando todo se pone pesado',textoGrande:'¿YA GASTASTE TU AGUINALDO?',lugar:'En una tienda de ropa'},
+ deudas:{dato:'pagar poquito en todas no baja la deuda que más interés cobra',cantidad:9500,porcentaje:30,paraque:'salir de deudas una por una',textoGrande:'DEBER EN 3 LADOS',lugar:'En su casa'},
+ prestado:{dato:'prestar el día de cobro te deja sin dinero para lo básico de tu casa',cantidad:2000,porcentaje:10,paraque:'cuidar lo básico de tu casa',textoGrande:'¿TE PIDEN PRESTADO AL COBRAR?',lugar:'En la tienda donde trabaja Memo'},
+ hormiga:{dato:'50 pesos diarios en antojos se comen tu quincena sin que lo notes',cantidad:1500,porcentaje:50,paraque:'ahorrar sin dejar tus gustos',textoGrande:'EL GASTO QUE NO VES',lugar:'En la tienda'},
+ renta:{dato:'la renta no llega de sorpresa, llega cada mes el mismo día',cantidad:4500,porcentaje:25,paraque:'pagar la renta sin pedir prestado',textoGrande:'LA RENTA NO AVISA',lugar:'En su casa'},
+ credito:{dato:'la tarjeta no es dinero extra, es dinero que vas a pagar después',cantidad:6000,porcentaje:30,paraque:'comprar sin caer en la trampa',textoGrande:'LA TARJETA NO ES TUYA',lugar:'En Coppel'},
+ ahorro:{dato:'ahorrar no empieza cuando sobre, empieza el día que cobras',cantidad:2000,porcentaje:10,paraque:'tu primer colchón',textoGrande:'AHORRA ANTES DE GASTAR',lugar:'En su casa'},
+ inversion:{dato:'no se invierte el dinero de la renta ni el de la comida',cantidad:1000,porcentaje:50,paraque:'empezar a invertir desde poco',textoGrande:'INVERTIR DESDE POCO',lugar:'En su casa'}
+};
+
+const COMPATIBLES={
+ aguinaldo:['Dan','Memo','Chuy'],
+ deudas:['Dan','Memo','Neto'],
+ prestado:['Su mamá','Dan','Chuy'],
+ hormiga:['Dan','Memo','Chuy'],
+ renta:['Dan','Memo'],
+ credito:['Dan','Chuy','Memo'],
+ ahorro:['Dan','Memo','Su mamá'],
+ inversion:['Chuy','Memo','Dan']
+};
+let ultimaCombinacion='';
+function sorprendeme(){
+ const temas=Object.keys(TEMAS);
+ let tema,quien,variante,combo,intentos=0;
+ do{
+  tema=temas[Math.floor(Math.random()*temas.length)];
+  const quienes=COMPATIBLES[tema];
+  quien=quienes[Math.floor(Math.random()*quienes.length)];
+  variante=Math.floor(Math.random()*3);
+  combo=tema+'|'+quien+'|'+variante; intentos++;
+ }while(combo===ultimaCombinacion&&intentos<20);
+ $('tema').value=tema; aplicarTema();
+ $('quien').value=quien; varianteActual=variante;
+ generar(false,true);
 }
+function aplicarTema(){
+ const t=TEMAS[$('tema').value];
+ $('dato').value=t.dato; $('cantidad').value=t.cantidad;
+ $('porcentaje').value=t.porcentaje; $('paraque').value=t.paraque;
+ $('texto-grande').value=t.textoGrande; varianteActual=0;
+}
+
+function datos(){
+ const quien=$('quien').value;
+ const quienTexto=quien==='Su mamá'?'su mamá':quien;
+ const C=Math.round(+$('cantidad').value||0);
+ const P=Math.round(+$('porcentaje').value||0);
+ const A=Math.round(C*P/100), R=C-A;
+ return {quien,quienTexto,quienCap:cap(quienTexto),dato:sinPunto($('dato').value),
+  paraque:sinPunto($('paraque').value),C,P,A,R,v:varianteActual%3,
+  ayuda:quien==='Memo'?'Memo se frenó y se dijo: espérate.':'Memo le dijo: espérate.'};
+}
+
+const GUIONES={
+ aguinaldo:d=>({lineas:[
+  `[triste] ${[`${d.quienCap} ya gastó su aguinaldo... y todavía ni se lo pagan.`,`¿Ya gastaste tu aguinaldo? ${d.quienCap} sí, y todavía ni le cae.`,`${d.quienCap} ya debe su aguinaldo completo y ni siquiera lo ha recibido.`][d.v]}`,
+  `${d.ayuda} ${cap(d.dato)}.`,
+  `[pausa] Haz la cuenta simple. Si tu aguinaldo es de ${fmt(d.C)}, no lo gastes todo el primer día.`,
+  `[calmado] Apartas el ${d.P} por ciento en cuanto te caiga. Son ${fmt(d.A)} que no se tocan.`,
+  `Te quedan ${fmt(d.R)} para regalos, cena y deudas. Pero esos ${fmt(d.A)} son tu ${d.paraque}.`,
+  `[feliz] El truco no es ganar más. Es apartar antes de gastar.`,
+  `[susurro] Comenta QUINCENA y mándaselo a ese amigo que ya gastó su aguinaldo antes de recibirlo.`],
+  numeros:['19 de diciembre','15 días',fmt(d.C),d.P+'%',fmt(d.A),fmt(d.R)]}),
+ deudas:d=>({lineas:[
+  `[triste] ${[`${d.quienCap} pagaba cada semana y su deuda no bajaba nada.`,`Tres deudas traían ahogado a ${d.quienTexto}. Pagaba y pagaba, y nada.`,`${d.quienCap} debía en 3 lados y ya no sabía ni a quién pagarle primero.`][d.v]}`,
+  `${d.ayuda} ${cap(d.dato)}.`,
+  `[pausa] Haz la cuenta simple. Debes ${fmt(d.C)} en total. No repartas poquito en todas.`,
+  `[calmado] Aparta el ${d.P} por ciento de lo que puedas pagar y ataca primero la deuda más cara. En este ejemplo son ${fmt(d.A)}.`,
+  `Te quedan ${fmt(d.R)} por bajar, pero ya vas en orden: una deuda a la vez, para ${d.paraque}.`,
+  `[feliz] El truco no es deber menos de golpe. Es atacar primero la deuda que más te cobra.`,
+  `[susurro] Comenta QUINCENA y mándaselo a ese que debe en 3 lados.`],
+  numeros:[fmt(d.C),d.P+'%',fmt(d.A),fmt(d.R)]}),
+ prestado:d=>({lineas:[
+  `[triste] ${[`Apenas cobró Memo y ${d.quienTexto} ya le estaba pidiendo prestado.`,`${d.quienCap} llegó el día de cobro a pedir prestado, como cada quincena.`,`Memo cobró ${fmt(d.C)} y en minutos ya se los estaban pidiendo.`][d.v]}`,
+  `${d.ayuda} ${cap(d.dato)}.`,
+  `[pausa] Haz la cuenta simple. Si cobras ${fmt(d.C)}, prestar todo te deja en cero.`,
+  `[calmado] Si vas a ayudar, pon un límite: el ${d.P} por ciento. Son ${fmt(d.A)}, y ni un peso más.`,
+  `Te quedan ${fmt(d.R)} para ${d.paraque}. Ayudas sin quedarte sin comer.`,
+  `[feliz] El truco no es decir no a todo. Es poner el límite antes de prestar.`,
+  `[susurro] Comenta QUINCENA y mándaselo a quien siempre presta el día de cobro.`],
+  numeros:[fmt(d.C),d.P+'%',fmt(d.A),fmt(d.R)]}),
+ hormiga:d=>({lineas:[
+  `[triste] ${[`${d.quienCap} juraba que no gastaba en nada. Y aun así, no le alcanzaba.`,`Un café, una recarga, un antojo. Así se le iba el dinero a ${d.quienTexto}.`,`${d.quienCap} no sabía a dónde se iba su dinero. Hasta que hizo la cuenta.`][d.v]}`,
+  `${d.ayuda} ${cap(d.dato)}.`,
+  `[pausa] Haz la cuenta simple. Esos gustos suman ${fmt(d.C)} al mes.`,
+  `[calmado] No los quites todos. Recorta el ${d.P} por ciento y aparta ${fmt(d.A)} en cuanto cobres.`,
+  `Te quedan ${fmt(d.R)} para tus gustos, y ${fmt(d.A)} para ${d.paraque}. Anótalo una semana y vas a ver el hoyo con tus propios ojos.`,
+  `[feliz] El truco no es dejar de disfrutar. Es ver el gasto antes de que te coma.`,
+  `[susurro] Comenta QUINCENA y mándaselo a ese que gasta de 50 en 50.`],
+  numeros:['$50',fmt(d.C),d.P+'%',fmt(d.A),fmt(d.R)]}),
+ renta:d=>{const semanas=Math.max(1,Math.ceil(100/d.P));return{lineas:[
+  `[triste] ${[`Llegó la renta y ${d.quienTexto} no tenía ni la mitad.`,`${d.quienCap} pagó la renta pidiendo prestado, otra vez.`,`Faltaban 3 días para la renta y ${d.quienTexto} ya estaba buscando a quién pedirle.`][d.v]}`,
+  `${d.ayuda} ${cap(d.dato)}.`,
+  `[pausa] Haz la cuenta simple. Tu renta es de ${fmt(d.C)} al mes.`,
+  `[calmado] Aparta el ${d.P} por ciento cada semana. Son ${fmt(d.A)} que no se tocan.`,
+  `En ${semanas} semanas juntas tu renta completa, para ${d.paraque}. Y si un mes te sobra, ese extra también se aparta.`,
+  `[feliz] El truco no es ganar más. Es apartar la renta por partes.`,
+  `[susurro] Comenta QUINCENA y mándaselo a quien sufre cada fin de mes con la renta.`],
+  numeros:[fmt(d.C),d.P+'%',fmt(d.A),semanas+' semanas']};},
+ credito:d=>({lineas:[
+  `[triste] ${[`${d.quienCap} vio la pantalla en abonos y ni preguntó cuánto pagaba al final.`,`${d.quienCap} sacó la tarjeta como si fuera dinero regalado.`,`En la tienda le dijeron a ${d.quienTexto}: llévalo hoy, págalo después. Y cayó.`][d.v]}`,
+  `${d.ayuda} ${cap(d.dato)}.`,
+  `[pausa] Haz la cuenta simple. La compra es de ${fmt(d.C)}.`,
+  `[calmado] Antes de firmar, aparta el ${d.P} por ciento. Son ${fmt(d.A)} de enganche.`,
+  `Te quedan ${fmt(d.R)} por pagar, no ${fmt(d.C)} completos. Así es ${d.paraque}. Y antes de firmar, pregunta cuánto pagas al final, no solo cuánto al mes.`,
+  `[feliz] El truco no es no usar crédito. Es no deber todo desde el primer día.`,
+  `[susurro] Comenta QUINCENA y mándaselo a ese que compra todo a meses.`],
+  numeros:[fmt(d.C),d.P+'%',fmt(d.A),fmt(d.R)]}),
+ ahorro:d=>{const semanas=Math.max(1,Math.ceil(100/d.P));return{lineas:[
+  `[triste] ${[`${d.quienCap} decía: cuando gane más, ahorro. Y nunca sobraba nada.`,`${d.quienCap} cobraba ${fmt(d.C)} y a los 3 días ya no tenía nada.`,`Ahorrar era el plan de ${d.quienTexto}... para la próxima quincena. Siempre.`][d.v]}`,
+  `${d.ayuda} ${cap(d.dato)}.`,
+  `[pausa] Haz la cuenta simple. Ganas ${fmt(d.C)} a la semana.`,
+  `[calmado] Aparta el ${d.P} por ciento en cuanto cobres. Son ${fmt(d.A)} que no se tocan.`,
+  `Te quedan ${fmt(d.R)} para vivir, y en ${semanas} semanas ya juntaste ${fmt(d.A*semanas)} para ${d.paraque}. No necesitas ganar más para empezar, necesitas empezar antes de gastar.`,
+  `[feliz] El truco no es ahorrar mucho. Es apartar primero, aunque sea poco.`,
+  `[susurro] Comenta QUINCENA y mándaselo a quien cobra y ya no tiene nada.`],
+  numeros:[fmt(d.C),d.P+'%',fmt(d.A),fmt(d.R),semanas+' semanas',fmt(d.A*semanas)]};},
+ inversion:d=>({lineas:[
+  `[triste] ${[`${d.quienCap} quería invertir todo su dinero de golpe. Todo.`,`${d.quienCap} escuchó que invertir da dinero y quiso meter lo de la renta.`,`${d.quienCap} tenía ${fmt(d.C)} guardados y no sabía si invertirlos o gastarlos.`][d.v]}`,
+  `${d.ayuda} ${cap(d.dato)}.`,
+  `[pausa] Haz la cuenta simple. Tienes ${fmt(d.C)} apartados.`,
+  `[calmado] Empieza con el ${d.P} por ciento. Son ${fmt(d.A)} para aprender sin arriesgar tu casa.`,
+  `Te quedan ${fmt(d.R)} de colchón. Así es ${d.paraque}, paso a paso. Si baja, no vendes por miedo: era dinero de aprender, no de la casa.`,
+  `[feliz] El truco no es invertir mucho. Es empezar poco y no tocar lo básico.`,
+  `[susurro] Comenta QUINCENA y mándaselo a ese que quiere invertir desde poco.`],
+  numeros:[fmt(d.C),d.P+'%',fmt(d.A),fmt(d.R)]})
+};
+
+function revisar(texto,d){
+ const limpio=texto.replace(/\[[^\]]+\]/g,'');
+ const palabras=limpio.trim().split(/\s+/).filter(Boolean).length;
+ const segundos=Math.round(palabras/2.5);
+ const avisos=[];
+ if(palabras<90)avisos.push('muy corto');
+ if(palabras>150)avisos.push('muy largo');
+ if(!texto.includes('Comenta QUINCENA'))avisos.push('falta el cierre');
+ if(d.A+d.R!==d.C)avisos.push('la cuenta no cuadra');
+ const primera=limpio.trim().split('\n')[0]||'';
+ if(primera.split(/\s+/).length>18)avisos.push('el inicio está muy largo');
+ ['garantizado','hazte rico','sin riesgo','dinero fácil','dinero facil'].forEach(f=>{
+  if(limpio.toLowerCase().includes(f))avisos.push('promesa falsa: '+f);});
+ window._duracionEstimada=segundos;
+ $('revision').textContent=`Revisión: ${palabras} palabras, como ${segundos} segundos. `+
+  (avisos.length?'Ojo: '+avisos.join(', ')+'.':'Listo para NarrIA.');
+}
+
+function llenarEscenas(d,temaKey){
+ const t=TEMAS[temaKey];
+ const otro=d.quien==='Memo'?[]:[d.quien];
+ const defs=[
+  [d.quien,t.lugar,d.quien==='Memo'?[]:['Memo'],'Está gastando sin pensar'],
+  ['Memo','En su casa',otro,'Está hablando y explicando'],
+  ['Memo','En su casa',otro,'Está viendo el calendario'],
+  ['Memo','En su casa',otro,'Está haciendo cuentas'],
+  [d.quien,'En su casa',d.quien==='Memo'?[]:['Memo'],'Está apartando dinero para ahorrar'],
+  ['Memo','En su casa',otro,'Está pagando una deuda'],
+  [d.quien,'En su casa',[],'Está feliz porque le alcanzó'],
+  ['Memo','En su casa',[],'Está apuntando hacia abajo']
+ ];
+ defs.forEach((def,i)=>{
+  const n=i+1;
+  if(!$('p'+n))return;
+  $('p'+n).value=def[0]; $('d'+n).value=def[1]; $('a'+n).value=def[3];
+  document.querySelectorAll('.c'+n).forEach(c=>{c.checked=def[2].includes(c.value);});
+ });
+ if(typeof generarEscenas==='function')generarEscenas();
+}
+
+function generar(otro,mantenerVariante){
+ const temaKey=$('tema').value;
+ if(otro&&temaKey===ultimoTema)varianteActual++;
+ if(temaKey!==ultimoTema&&!mantenerVariante)varianteActual=0;
+ ultimoTema=temaKey; version++;
+ const d=datos();
+ if(d.C<=0||d.P<1||d.P>90||d.A<=0||d.R<=0||!d.dato||!d.paraque){
+  $('revision').textContent='Ojo: revisa cantidad, porcentaje, dato y para qué sirve. La cuenta debe dejar dinero de los dos lados.';
+  return;
+ }
+ const g=GUIONES[temaKey](d);
+ const texto=g.lineas.join('\n');
+ $('salida').textContent=texto;
+ $('texto-grande').value=TEMAS[temaKey].textoGrande;
+ $('numeros').textContent='Números para la caja, en orden: '+g.numeros.join(' · ');
+ ultimaCombinacion=temaKey+'|'+d.quien+'|'+(varianteActual%3);
+ revisar(texto,d);
+ llenarEscenas(d,temaKey);
+}
+
+/* Guiones aprobados: moldes guardados en el celular */
+const CLAVE_APROBADOS='studio6_aprobados_v1';
+let aprobadosMemoria=null;
+function leerAprobados(){
+ if(aprobadosMemoria)return aprobadosMemoria;
+ try{
+  const guardado=localStorage.getItem(CLAVE_APROBADOS);
+  if(guardado){aprobadosMemoria=JSON.parse(guardado);return aprobadosMemoria;}
+ }catch(e){}
+ aprobadosMemoria=[{tema:'aguinaldo',textoGrande:'¿YA GASTASTE TU AGUINALDO?',
+  guion:'[triste] Dan ya gastó su aguinaldo... y todavía ni se lo pagan.\nMemo le dijo: espérate. Tu patrón tiene hasta el 19 de diciembre para pagártelo, y el mínimo es 15 días de salario.\n[pausa] Haz la cuenta simple. Si tu aguinaldo es de $10,000, no lo gastes todo el primer día.\n[calmado] Apartas el 20 por ciento en cuanto te caiga. Son $2,000 que no se tocan.\nTe quedan $8,000 para regalos, cena y deudas. Pero esos $2,000 son tu colchón para enero, cuando todo se pone pesado.\n[feliz] El truco no es ganar más. Es apartar antes de gastar.\n[susurro] Comenta QUINCENA y mándaselo a ese amigo que ya gastó su aguinaldo antes de recibirlo.'}];
+ guardarAprobados();
+ return aprobadosMemoria;
+}
+function guardarAprobados(){
+ try{localStorage.setItem(CLAVE_APROBADOS,JSON.stringify(aprobadosMemoria));}catch(e){}
+}
+function refrescarAprobados(){
+ const lista=leerAprobados(), sel=$('aprobados'); sel.innerHTML='';
+ lista.forEach((g,i)=>{
+  const o=document.createElement('option'); o.value=i;
+  o.textContent=(i+1)+'. '+g.textoGrande; sel.appendChild(o);
+ });
+ if(!lista.length){const o=document.createElement('option');o.textContent='Todavía no hay guiones aprobados';sel.appendChild(o);}
+}
+function guardarAprobado(){
+ const texto=$('salida').textContent.trim();
+ if(!texto||texto.startsWith('Tu guión sale')){alert('Primero genera un guión.');return;}
+ leerAprobados().push({tema:$('tema').value,textoGrande:$('texto-grande').value,guion:texto});
+ guardarAprobados(); refrescarAprobados();
+ $('aprobados').value=leerAprobados().length-1;
+ alert('Guión guardado como molde aprobado.');
+}
+function cargarAprobado(){
+ const g=leerAprobados()[+$('aprobados').value]; if(!g)return;
+ $('salida').textContent=g.guion; $('texto-grande').value=g.textoGrande;
+ if(TEMAS[g.tema]){$('tema').value=g.tema;}
+ revisar(g.guion,datos());
+}
+function borrarAprobado(){
+ const lista=leerAprobados(), i=+$('aprobados').value;
+ if(!lista[i])return;
+ lista.splice(i,1); guardarAprobados(); refrescarAprobados();
+}
+aplicarTema(); refrescarAprobados();
+setTimeout(()=>generar(false),0);
+
 function copiar(){
- navigator.clipboard.writeText(document.getElementById('salida').textContent);
+ const t=document.getElementById('salida').textContent.trim();
+ if(!t||t.startsWith('Tu guión sale')){alert('Primero genera un guión.');return;}
+ navigator.clipboard.writeText(t);
  alert('Guión copiado. Pégalo en NarrIA.');
 }
 const personajes={
@@ -168,7 +372,7 @@ const personajes={
 };
 const lugares=['En su casa','En la tienda donde trabaja Memo','En la casa de la mamá de Memo','En la casa de Chuy','En la casa de Dan','En la casa de Neto','En una tienda de ropa','En el supermercado','En Coppel','En Elektra','En una plaza comercial','En la tienda','En la calle','En el trabajo'];
 const acompanantes=['Memo','Su mamá','Neto','Chuy','Dan'];
-const acciones=['Está preocupado contando su dinero','Está pagando una deuda','Está apartando dinero para ahorrar','Está aprendiendo a invertir','Está hablando y explicando','Está diciendo que no a un gasto','Está feliz porque le alcanzó','Está anotando cada peso en una libreta'];
+const acciones=['Está preocupado contando su dinero','Está pagando una deuda','Está apartando dinero para ahorrar','Está aprendiendo a invertir','Está hablando y explicando','Está diciendo que no a un gasto','Está feliz porque le alcanzó','Está anotando cada peso en una libreta','Está gastando sin pensar','Está viendo el calendario','Está haciendo cuentas','Está apuntando hacia abajo'];
 const lista=document.getElementById('lista-escenas');
 for(let i=1;i<=8;i++){
  const d=document.createElement('div');d.className='escena';
@@ -184,14 +388,17 @@ for(let i=1;i<=8;i++){
  lista.appendChild(d);
 }
 function generarEscenas(){
- let t='Genera 8 imágenes verticales, una por escena, mismo estilo, sin texto:\n';
+ const total=window._duracionEstimada||48, por=total/8;
+ let t='Genera 8 imágenes verticales 9:16, una por escena, mismo estilo de dibujo animado simple, sin texto en la imagen.\n'+
+ 'Continuidad en todas: mismo personaje, misma ropa, mismo lugar cuando se repite, una sola acción por escena.\n'+
+ 'Negativo: rostro cambiado, manos extra, texto ilegible, logos, cambios de ropa, personajes inventados.\n';
  for(let i=1;i<=8;i++){
   const p=document.getElementById('p'+i).value;
   const d=document.getElementById('d'+i).value;
   const elegidos=[...document.querySelectorAll('.c'+i+':checked')].map(x=>personajes[x.value]);
   const c=elegidos.length?('con '+elegidos.join(', ')):'solo';
   const a=document.getElementById('a'+i).value;
-  t+=`Escena ${i}: Protagonista ${personajes[p]}, ${d.toLowerCase()}, ${c.toLowerCase()}, ${a.toLowerCase()}, fondo real del lugar.\n`;
+  t+=`Escena ${i} (${Math.round((i-1)*por)}-${Math.round(i*por)}s): Protagonista ${personajes[p]}, ${d.toLowerCase()}, ${c.toLowerCase()}, ${a.toLowerCase()}, fondo real del lugar.\n`;
  }
  document.getElementById('escenas').textContent=t;
 }
@@ -294,8 +501,17 @@ async function armarVideo(){
    if(!palabras.length) return '';
    const hasta=Math.min(palabras.length-1,Math.floor(t/dur*palabras.length));
    let ultimo='';
-   for(let i=0;i<=hasta;i++) if(/\d/.test(palabras[i])) ultimo=palabras[i].replace(/[.,;:]+$/,'');
-   return ultimo?('$'+ultimo.replace(/^\$/,'')):'';
+   for(let i=0;i<=hasta;i++){
+    if(!/\d/.test(palabras[i]))continue;
+    const num=palabras[i].replace(/[.,;:]+$/,'').replace(/^\$/,'');
+    const sig=(palabras[i+1]||'').toLowerCase().replace(/[.,;:]+$/,'');
+    if(sig==='diciembre')ultimo=num+' DIC';
+    else if(sig==='días'||sig==='dias')ultimo=num+' DÍAS';
+    else if(sig==='por'&&(palabras[i+2]||'').toLowerCase().startsWith('ciento'))ultimo=num+'%';
+    else if(sig==='semanas')ultimo=num+' SEM';
+    else ultimo='$'+num;
+   }
+   return ultimo;
   })();
   if(caja){
    ctx.fillStyle=document.getElementById('color-caja').value; ctx.beginPath(); ctx.roundRect(160,canvas.height-210,400,110,24); ctx.fill();
