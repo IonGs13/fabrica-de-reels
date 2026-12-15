@@ -584,13 +584,28 @@ function crearMusica(tipo,audioCtx,destino,dur,volumen){
 }
 async function armarVideo(){
  const estado=document.getElementById('estado-video');
+ try{ await armarVideoInterno(); }
+ catch(e){ estado.textContent='Algo falló armando el video: '+(e&&e.message?e.message:e)+'. Inténtalo otra vez.'; }
+}
+async function armarVideoInterno(){
+ const estado=document.getElementById('estado-video');
  if(!archivoAudio||casillasImagenes.filter(Boolean).length!==8){estado.textContent='Te falta la voz o las 8 imágenes.';return;}
  estado.textContent='Armando video, no salgas de la app ni apagues la pantalla...';
  document.getElementById('progreso-video').style.display='block';
  document.getElementById('progreso-barra').style.width='0%';
  let bloqueoPantalla=null;
- try{ if(navigator.wakeLock) bloqueoPantalla=await navigator.wakeLock.request('screen'); }catch(e){}
- const imgs=await Promise.all(casillasImagenes.map(f=>new Promise(res=>{const i=new Image();const lector=new FileReader();lector.onload=()=>{i.onload=()=>res(i);i.src=lector.result;};lector.readAsDataURL(f);})));
+ // Solo este paso tiene limite: no aporta calidad y no debe atorar nada.
+ try{ if(navigator.wakeLock) bloqueoPantalla=await Promise.race([
+   navigator.wakeLock.request('screen'),
+   new Promise(res=>setTimeout(()=>res(null),1000))]); }catch(e){}
+ estado.textContent='Cargando las 8 imágenes...';
+ const imgs=await Promise.all(casillasImagenes.map((f,n)=>new Promise((res,rej)=>{
+  const i=new Image(), lector=new FileReader();
+  lector.onerror=()=>rej(new Error('no se pudo leer la imagen '+(n+1)));
+  lector.onload=()=>{ i.onload=()=>res(i); i.onerror=()=>rej(new Error('la imagen '+(n+1)+' no se pudo abrir')); i.src=lector.result; };
+  lector.readAsDataURL(f);
+ })));
+ estado.textContent='Leyendo la voz...';
  const canvas=document.getElementById('lienzo'), ctx=canvas.getContext('2d');
  const audioCtx=new AudioContext();
  const bufferCrudo=await audioCtx.decodeAudioData(await archivoAudio.arrayBuffer());
@@ -603,6 +618,7 @@ async function armarVideo(){
  const gananciaVoz=audioCtx.createGain();
  gananciaVoz.gain.value=pico>0?Math.min(2.5,0.89/pico):1;
  fuente.connect(gananciaVoz); gananciaVoz.connect(destino);
+ estado.textContent='Preparando la música y el video...';
  const opcionMusica=document.getElementById('musica-opcion').value;
  const volumenMusica=(+document.getElementById('volumen-musica').value||10)/100;
  if(opcionMusica==='archivo'&&archivoMusica){
