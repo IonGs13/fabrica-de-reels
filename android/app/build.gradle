@@ -8,7 +8,29 @@ android {
         applicationId "com.jony.studio6"
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        // La version sube sola en cada compilacion de GitHub Actions,
+        // para que el cel lo reconozca como actualizacion.
+        versionCode (System.getenv("VERSION_CODE") ?: "2").toInteger()
+        versionName "1." + (System.getenv("VERSION_CODE") ?: "2")
+    }
+
+    signingConfigs {
+        release {
+            // Llave fija guardada en secreto en GitHub: todos los APK
+            // salen firmados igual y se instalan encima sin desinstalar.
+            storeFile file(System.getenv("KEYSTORE_PATH") ?: "studio6.keystore")
+            storePassword System.getenv("KEYSTORE_PASSWORD")
+            keyAlias System.getenv("KEY_ALIAS") ?: "studio6"
+            keyPassword System.getenv("KEY_PASSWORD")
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
     }
 }
