@@ -443,6 +443,7 @@ function cargarAudio(e){
 }
 function cargarImagenes(e){
  const files=[...e.target.files].slice(0,8); archivosImagenes=files;
+ if(!files.length){document.getElementById('estado-imagenes').textContent='No llegaron imágenes. Elige otra vez las 8.';return;}
  const vista=document.getElementById('vista-imagenes'); vista.innerHTML='';
  files.forEach((f,i)=>{
   const img=document.createElement('img');
@@ -450,7 +451,7 @@ function cargarImagenes(e){
   img.style.cssText='width:100%;border-radius:12px;aspect-ratio:9/16;object-fit:cover;background:#222';
   vista.appendChild(img);
   const lector=new FileReader();
-  lector.onload=()=>{img.src=lector.result;};
+  lector.onload=()=>{img.src=lector.result;}; lector.onerror=()=>{img.alt='No se pudo leer la escena '+(i+1);};
   lector.readAsDataURL(f);
  });
  document.getElementById('estado-imagenes').textContent=

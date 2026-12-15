@@ -1,7 +1,9 @@
 package com.jony.studio6;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.Intent;
+import java.util.ArrayList;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.ValueCallback;
@@ -38,7 +40,9 @@ public class MainActivity extends Activity {
                                              FileChooserParams params) {
                 fileCallback = callback;
                 Intent intent = params.createIntent();
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
                 intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 try {
                     startActivityForResult(intent, FILE_REQUEST);
                     return true;
@@ -80,8 +84,37 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == FILE_REQUEST && fileCallback != null) {
-            fileCallback.onReceiveValue(
-                WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+            Uri[] resultado = null;
+            if (resultCode == RESULT_OK && data != null) {
+                // En Xiaomi/MIUI las imagenes multiples vienen en ClipData,
+                // no en data.getData(): hay que leerlas una por una.
+                ArrayList<Uri> uris = new ArrayList<>();
+                ClipData clip = data.getClipData();
+                if (clip != null) {
+                    for (int i = 0; i < clip.getItemCount(); i++) {
+                        Uri uri = clip.getItemAt(i).getUri();
+                        if (uri != null) uris.add(uri);
+                    }
+                }
+                if (uris.isEmpty() && data.getData() != null) {
+                    uris.add(data.getData());
+                }
+                for (Uri uri : uris) {
+                    try {
+                        getContentResolver().takePersistableUriPermission(
+                            uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    } catch (Exception e) {
+                        // Si el selector no da permiso permanente, el temporal alcanza.
+                    }
+                }
+                if (!uris.isEmpty()) {
+                    resultado = uris.toArray(new Uri[0]);
+                }
+            }
+            if (resultado == null) {
+                resultado = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+            }
+            fileCallback.onReceiveValue(resultado);
             fileCallback = null;
         }
     }
