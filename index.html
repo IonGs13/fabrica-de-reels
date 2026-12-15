@@ -582,6 +582,19 @@ function crearMusica(tipo,audioCtx,destino,dur,volumen){
   });
  }
 }
+// Pedazos donde realmente hay voz, para pegar el subtitulo a la voz y no a un estimado.
+function segmentosDeVoz(buffer){
+ const datos=buffer.getChannelData(0), sr=buffer.sampleRate;
+ const ventana=Math.floor(sr*0.02), umbral=0.02, segmentos=[];
+ let inicio=null, ultimoSonido=0;
+ for(let i=0;i<datos.length;i+=ventana){
+  let pico=0; for(let j=i;j<Math.min(i+ventana,datos.length);j++) pico=Math.max(pico,Math.abs(datos[j]));
+  if(pico>umbral){ if(inicio===null) inicio=i/sr; ultimoSonido=(i+ventana)/sr; }
+  else if(inicio!==null && i/sr-ultimoSonido>0.28){ segmentos.push([inicio,ultimoSonido]); inicio=null; }
+ }
+ if(inicio!==null) segmentos.push([inicio,ultimoSonido]);
+ return segmentos.length?segmentos:[[0,buffer.duration]];
+}
 async function armarVideo(){
  const estado=document.getElementById('estado-video');
  try{ await armarVideoInterno(); }
@@ -654,8 +667,16 @@ async function armarVideoInterno(){
  const palabrasGuion=document.getElementById('salida').textContent.replace(/\[[^\]]+\]/g,'').trim().split(/\s+/).filter(Boolean);
  const pesos=palabrasGuion.map(w=>0.55+w.replace(/[^\p{L}\p{N}]/gu,'').length*0.09+(/[.!?]$/.test(w)?0.4:/[,;:]$/.test(w)?0.2:0));
  const pesoTotal=pesos.reduce((a,b)=>a+b,0)||1;
+ const segmentos=segmentosDeVoz(buffer);
+ const tiempoVoz=segmentos.reduce((a,seg)=>a+(seg[1]-seg[0]),0)||dur;
+ const aTiempoReal=tVoz=>{
+  let resto=tVoz;
+  for(const seg of segmentos){ const largo=seg[1]-seg[0];
+   if(resto<=largo) return seg[0]+resto; resto-=largo; }
+  return dur;
+ };
  const iniciosPalabra=[]; let acumulado=0;
- for(const peso of pesos){ iniciosPalabra.push(acumulado/pesoTotal*dur); acumulado+=peso; }
+ for(const peso of pesos){ iniciosPalabra.push(aTiempoReal(acumulado/pesoTotal*tiempoVoz)); acumulado+=peso; }
  const indicePalabra=t=>{ let k=0; while(k+1<iniciosPalabra.length&&iniciosPalabra[k+1]<=t) k++; return k; };
  const inicio=performance.now(); rec.start(); fuente.start();
  function dibujar(){
@@ -698,7 +719,8 @@ async function armarVideoInterno(){
     if(!/\d/.test(palabras[i]))continue;
     const num=palabras[i].replace(/[.,;:]+$/,'').replace(/^\$/,'');
     const sig=(palabras[i+1]||'').toLowerCase().replace(/[.,;:]+$/,'');
-    if(sig==='diciembre')ultimo=num+' DIC';
+    if(num.includes('%'))ultimo=num;
+    else if(sig==='diciembre')ultimo=num+' DIC';
     else if(sig==='días'||sig==='dias')ultimo=num+' DÍAS';
     else if(sig==='por'&&(palabras[i+2]||'').toLowerCase().startsWith('ciento'))ultimo=num+'%';
     else if(sig==='semanas')ultimo=num+' SEM';
