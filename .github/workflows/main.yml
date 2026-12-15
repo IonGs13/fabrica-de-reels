@@ -21,8 +21,16 @@ jobs:
         run: |
           mkdir -p android/app/src/main/assets
           cp index.html android/app/src/main/assets/index.html
+      - name: Sacar la llave fija de los secretos
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > android/app/studio6.keystore
       - name: Compilar APK
         working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          KEYSTORE_PATH: studio6.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: studio6
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
