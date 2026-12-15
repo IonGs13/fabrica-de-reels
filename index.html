@@ -517,6 +517,27 @@ async function guardarVideoFinal(){
  }
  boton.disabled=false;
 }
+// Quita los silencios largos entre frases y deja solo una pausa cortita.
+function recortarSilencios(buffer,audioCtx){
+ const datos=buffer.getChannelData(0), sr=buffer.sampleRate;
+ const ventana=Math.floor(sr*0.02), umbral=0.02;
+ const tramos=[]; let inicio=null, silencio=0;
+ for(let i=0;i<datos.length;i+=ventana){
+  let pico=0; for(let j=i;j<Math.min(i+ventana,datos.length);j++) pico=Math.max(pico,Math.abs(datos[j]));
+  if(pico>umbral){ if(inicio===null) inicio=Math.max(0,i-Math.floor(sr*0.05)); silencio=0; }
+  else if(inicio!==null){ silencio+=ventana;
+   if(silencio>sr*0.45){ tramos.push([inicio,i-silencio+Math.floor(sr*0.18)]); inicio=null; silencio=0; } }
+ }
+ if(inicio!==null) tramos.push([inicio,datos.length]);
+ if(!tramos.length) return buffer;
+ const total=tramos.reduce((a,t)=>a+(t[1]-t[0]),0);
+ const nuevo=audioCtx.createBuffer(buffer.numberOfChannels,total,sr);
+ for(let c=0;c<buffer.numberOfChannels;c++){
+  const origen=buffer.getChannelData(c), destino=nuevo.getChannelData(c); let pos=0;
+  for(const t of tramos){ destino.set(origen.subarray(t[0],t[1]),pos); pos+=t[1]-t[0]; }
+ }
+ return nuevo;
+}
 async function armarVideo(){
  const estado=document.getElementById('estado-video');
  if(!archivoAudio||casillasImagenes.filter(Boolean).length!==8){estado.textContent='Te falta la voz o las 8 imágenes.';return;}
@@ -524,10 +545,16 @@ async function armarVideo(){
  const imgs=await Promise.all(casillasImagenes.map(f=>new Promise(res=>{const i=new Image();const lector=new FileReader();lector.onload=()=>{i.onload=()=>res(i);i.src=lector.result;};lector.readAsDataURL(f);})));
  const canvas=document.getElementById('lienzo'), ctx=canvas.getContext('2d');
  const audioCtx=new AudioContext();
- const buffer=await audioCtx.decodeAudioData(await archivoAudio.arrayBuffer());
+ const bufferCrudo=await audioCtx.decodeAudioData(await archivoAudio.arrayBuffer());
+ const buffer=recortarSilencios(bufferCrudo,audioCtx);
  const dur=buffer.duration, porEscena=dur/8;
  const destino=audioCtx.createMediaStreamDestination();
- const fuente=audioCtx.createBufferSource(); fuente.buffer=buffer; fuente.connect(destino);
+ const fuente=audioCtx.createBufferSource(); fuente.buffer=buffer;
+ let pico=0; const canal=buffer.getChannelData(0);
+ for(let i=0;i<canal.length;i+=16) pico=Math.max(pico,Math.abs(canal[i]));
+ const gananciaVoz=audioCtx.createGain();
+ gananciaVoz.gain.value=pico>0?Math.min(2.5,0.89/pico):1;
+ fuente.connect(gananciaVoz); gananciaVoz.connect(destino);
  if(archivoMusica){
   try{
    const musicaBuffer=await audioCtx.decodeAudioData(await archivoMusica.arrayBuffer());
@@ -554,6 +581,12 @@ async function armarVideo(){
   b.style.display='block'; b.disabled=false; b.textContent='Guardar video en Descargas';
   estado.textContent='Video listo. Toca el botón azul para guardarlo en tus Descargas.';
  };
+ const palabrasGuion=document.getElementById('salida').textContent.replace(/\[[^\]]+\]/g,'').trim().split(/\s+/).filter(Boolean);
+ const pesos=palabrasGuion.map(w=>0.55+w.replace(/[^\p{L}\p{N}]/gu,'').length*0.09+(/[.!?]$/.test(w)?0.4:/[,;:]$/.test(w)?0.2:0));
+ const pesoTotal=pesos.reduce((a,b)=>a+b,0)||1;
+ const iniciosPalabra=[]; let acumulado=0;
+ for(const peso of pesos){ iniciosPalabra.push(acumulado/pesoTotal*dur); acumulado+=peso; }
+ const indicePalabra=t=>{ let k=0; while(k+1<iniciosPalabra.length&&iniciosPalabra[k+1]<=t) k++; return k; };
  const inicio=performance.now(); rec.start(); fuente.start();
  function dibujar(){
   const t=(performance.now()-inicio)/1000;
@@ -572,21 +605,24 @@ async function armarVideo(){
     const lineas=[]; let linea='';
     grande.split(/\s+/).forEach(p=>{ if((linea+' '+p).trim().length>14){lineas.push(linea.trim());linea=p;}else linea+=' '+p; });
     if(linea.trim()) lineas.push(linea.trim());
-    lineas.forEach((l,i)=>{const y=canvas.height/2+(i-(lineas.length-1)/2)*100;ctx.strokeText(l,canvas.width/2,y);ctx.fillText(l,canvas.width/2,y);});
+    lineas.forEach((l,i)=>{const y=250+i*100;ctx.strokeText(l,canvas.width/2,y);ctx.fillText(l,canvas.width/2,y);});
    }
   }
-  const palabras=document.getElementById('salida').textContent.replace(/\[[^\]]+\]/g,'').trim().split(/\s+/).filter(Boolean);
-  if(palabras.length){
-   const palabra=palabras[Math.min(palabras.length-1,Math.floor(t/dur*palabras.length))];
-   ctx.font='bold 64px system-ui'; ctx.textAlign='center';
-   ctx.lineWidth=10; ctx.strokeStyle='#000'; ctx.fillStyle='#fff';
-   ctx.strokeText(palabra,canvas.width/2,130); ctx.fillText(palabra,canvas.width/2,130);
+  const palabras=palabrasGuion;
+  if(palabras.length&&t>=3){
+   const palabra=palabras[indicePalabra(t)];
+   ctx.font='bold 76px system-ui'; ctx.textAlign='center';
+   const ancho=ctx.measureText(palabra).width+56;
+   ctx.fillStyle='rgba(0,0,0,.55)'; ctx.beginPath();
+   ctx.roundRect((canvas.width-ancho)/2,64,ancho,104,26); ctx.fill();
+   ctx.fillStyle='#fff'; ctx.fillText(palabra,canvas.width/2,140);
   }
   const caja=(()=>{
    if(!palabras.length) return '';
-   const hasta=Math.min(palabras.length-1,Math.floor(t/dur*palabras.length));
+   const hasta=indicePalabra(t);
    let ultimo='';
    for(let i=0;i<=hasta;i++){
+    if(t-iniciosPalabra[i]>3) continue;
     if(!/\d/.test(palabras[i]))continue;
     const num=palabras[i].replace(/[.,;:]+$/,'').replace(/^\$/,'');
     const sig=(palabras[i+1]||'').toLowerCase().replace(/[.,;:]+$/,'');
@@ -599,9 +635,9 @@ async function armarVideo(){
    return ultimo;
   })();
   if(caja){
-   ctx.fillStyle=document.getElementById('color-caja').value; ctx.beginPath(); ctx.roundRect(160,canvas.height-210,400,110,24); ctx.fill();
+   ctx.fillStyle=document.getElementById('color-caja').value; ctx.beginPath(); ctx.roundRect(160,canvas.height-330,400,110,24); ctx.fill();
    ctx.font='bold 64px system-ui'; ctx.textAlign='center'; ctx.fillStyle='#fff';
-   ctx.fillText(caja,canvas.width/2,canvas.height-135);
+   ctx.fillText(caja,canvas.width/2,canvas.height-255);
   }
   estado.textContent=`Armando escena ${idx+1} de 8...`;
   requestAnimationFrame(dibujar);
