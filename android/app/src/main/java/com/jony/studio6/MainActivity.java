@@ -57,6 +57,61 @@ public class MainActivity extends Activity {
     }
 
     public class Puente {
+        private OutputStream salidaVideo;
+        private Uri uriVideo;
+
+        // Guardado por pedacitos: la pagina manda el video en partes chicas
+        // y aqui se va juntando en UN solo archivo en Descargas.
+        @JavascriptInterface
+        public boolean iniciarGuardado(String nombre, String tipo) {
+            try {
+                ContentValues valores = new ContentValues();
+                valores.put(MediaStore.Downloads.DISPLAY_NAME, nombre);
+                valores.put(MediaStore.Downloads.MIME_TYPE, tipo);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    valores.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    valores.put(MediaStore.Downloads.IS_PENDING, 1);
+                }
+                uriVideo = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, valores);
+                if (uriVideo == null) return false;
+                salidaVideo = getContentResolver().openOutputStream(uriVideo);
+                return salidaVideo != null;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean enviarPedazo(String base64) {
+            try {
+                if (salidaVideo == null) return false;
+                salidaVideo.write(Base64.decode(base64, Base64.DEFAULT));
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean terminarGuardado() {
+            try {
+                if (salidaVideo == null) return false;
+                salidaVideo.flush();
+                salidaVideo.close();
+                salidaVideo = null;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && uriVideo != null) {
+                    ContentValues valores = new ContentValues();
+                    valores.put(MediaStore.Downloads.IS_PENDING, 0);
+                    getContentResolver().update(uriVideo, valores, null, null);
+                }
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                    "Video guardado en Descargas", Toast.LENGTH_LONG).show());
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
         @JavascriptInterface
         public void guardarVideo(String base64, String nombre, String tipo) {
             try {

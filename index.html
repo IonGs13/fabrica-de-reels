@@ -115,7 +115,7 @@ a{color:#1f6bff}
 <button onclick="armarVideo()">Armar video</button>
 <div id="estado-video" class="sub" style="margin-top:12px">Primero sube voz y las 8 imágenes.</div>
 <video id="video-final" controls style="width:100%;margin-top:12px;border-radius:14px"></video>
-<a id="descargar" style="display:none;color:#22c55e;font-weight:700;margin-top:12px" download="memo-quincena.webm">Descargar video</a>
+<button id="descargar" style="display:none" onclick="guardarVideoFinal()">Guardar video en Descargas</button>
 <canvas id="lienzo" width="720" height="1280" style="display:none"></canvas>
 
 <script>
@@ -484,6 +484,39 @@ function cargarImagenes(e){
  pintarCasillas(); estadoImagenes();
 }
 pintarCasillas();
+let blobVideoFinal=null, tipoVideoFinal='', nombreVideoFinal='';
+async function guardarVideoFinal(){
+ const estado=document.getElementById('estado-video');
+ const boton=document.getElementById('descargar');
+ if(!blobVideoFinal){estado.textContent='Primero arma el video.';return;}
+ boton.disabled=true; boton.textContent='Guardando...';
+ try{
+  if(window.Android&&Android.iniciarGuardado){
+   // El video pasa a Android en pedacitos y alla se junta en UN solo archivo.
+   if(!Android.iniciarGuardado(nombreVideoFinal,tipoVideoFinal)) throw new Error('inicio');
+   const pedazo=256*1024;
+   for(let i=0;i<blobVideoFinal.size;i+=pedazo){
+    const buf=new Uint8Array(await blobVideoFinal.slice(i,i+pedazo).arrayBuffer());
+    let bin=''; for(let j=0;j<buf.length;j+=8192) bin+=String.fromCharCode.apply(null,buf.subarray(j,j+8192));
+    if(!Android.enviarPedazo(btoa(bin))) throw new Error('pedazo');
+    estado.textContent='Guardando en Descargas... '+Math.min(100,Math.round((i+pedazo)/blobVideoFinal.size*100))+'%';
+    await new Promise(r=>setTimeout(r,0));
+   }
+   if(!Android.terminarGuardado()) throw new Error('fin');
+   estado.textContent='Video guardado en tus Descargas: '+nombreVideoFinal;
+   boton.textContent='Guardar otra vez';
+  }else{
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(blobVideoFinal); a.download=nombreVideoFinal; a.click();
+   estado.textContent='Video listo. Revisa tus Descargas.';
+   boton.textContent='Guardar video en Descargas';
+  }
+ }catch(e){
+  estado.textContent='No se pudo guardar. Toca el botón para intentar otra vez.';
+  boton.textContent='Guardar video en Descargas';
+ }
+ boton.disabled=false;
+}
 async function armarVideo(){
  const estado=document.getElementById('estado-video');
  if(!archivoAudio||casillasImagenes.filter(Boolean).length!==8){estado.textContent='Te falta la voz o las 8 imágenes.';return;}
@@ -509,18 +542,14 @@ async function armarVideo(){
  const rec=new MediaRecorder(stream,{mimeType:tipo}); const partes=[];
  rec.ondataavailable=e=>partes.push(e.data);
  rec.onstop=()=>{
-  const blobVideo=new Blob(partes,{type:tipo});
-  const url=URL.createObjectURL(blobVideo);
-  if(window.Android&&Android.guardarVideo){
-   const lector=new FileReader();
-   lector.onload=()=>Android.guardarVideo(lector.result.split(',')[1],
-    'memo-quincena.'+(tipo.includes('mp4')?'mp4':'webm'),tipo);
-   lector.readAsDataURL(blobVideo);
-  }
-  document.getElementById('video-final').src=url;
-  const a=document.getElementById('descargar'); a.href=url; a.style.display='block';
-  a.download='memo-quincena.'+(tipo.includes('mp4')?'mp4':'webm');
-  estado.textContent=window.Android?'Video listo. Se guardó en tus Descargas.':'Video listo. Descárgalo abajo.';
+  blobVideoFinal=new Blob(partes,{type:tipo});
+  tipoVideoFinal=tipo;
+  const f=new Date(), p=n=>String(n).padStart(2,'0');
+  nombreVideoFinal='memo-quincena-'+f.getFullYear()+p(f.getMonth()+1)+p(f.getDate())+'-'+p(f.getHours())+p(f.getMinutes())+p(f.getSeconds())+'.'+(tipo.includes('mp4')?'mp4':'webm');
+  document.getElementById('video-final').src=URL.createObjectURL(blobVideoFinal);
+  const b=document.getElementById('descargar');
+  b.style.display='block'; b.disabled=false; b.textContent='Guardar video en Descargas';
+  estado.textContent='Video listo. Toca el botón azul para guardarlo en tus Descargas.';
  };
  const inicio=performance.now(); rec.start(); fuente.start();
  function dibujar(){
