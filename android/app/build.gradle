@@ -1,5 +1,9 @@
 plugins { id "com.android.application" }
 
+// La version sube sola en cada compilacion de GitHub Actions,
+// para que el cel lo reconozca como actualizacion.
+def versionCodigo = (System.getenv("VERSION_CODE") ?: "2").toInteger()
+
 android {
     namespace "com.jony.studio6"
     compileSdk 34
@@ -8,10 +12,8 @@ android {
         applicationId "com.jony.studio6"
         minSdk 26
         targetSdk 34
-        // La version sube sola en cada compilacion de GitHub Actions,
-        // para que el cel lo reconozca como actualizacion.
-        versionCode (System.getenv("VERSION_CODE") ?: "2").toInteger()
-        versionName "1." + (System.getenv("VERSION_CODE") ?: "2")
+        versionCode versionCodigo
+        versionName "1." + versionCodigo
     }
 
     signingConfigs {
