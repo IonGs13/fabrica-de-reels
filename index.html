@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Studio 6 — Fábrica de Reels</title>
+<title>ReelST — Fábrica de Reels</title>
 <style>
 body{font-family:system-ui,sans-serif;background:#111;color:#fff;margin:0;padding:20px}
 h1{font-size:28px;margin:0}.sub{color:#aaa;margin:4px 0 20px}
@@ -28,8 +28,14 @@ a{color:#1f6bff}
 #barra-inferior{position:fixed;left:14px;right:14px;bottom:14px;max-width:612px;margin:0 auto;background:rgba(255,255,255,.96);border-radius:26px;box-shadow:0 14px 36px rgba(21,80,160,.18);display:flex;padding:8px;z-index:50}
 #barra-inferior button{flex:1;margin:0;padding:10px 4px;background:transparent;color:#5f738c;box-shadow:none;font-size:14px;border-radius:18px}
 #barra-inferior button.activo{color:#1f6bff;background:#e8f0ff}
+
+/* Casillas de escenas: una imagen por casilla, en orden, con X para quitar */
+#vista-imagenes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.casilla{position:relative;border:2px dashed #b9d4f5;border-radius:16px;aspect-ratio:9/16;background:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;color:#5f738c;font-weight:700;cursor:pointer;overflow:hidden;text-align:center;padding:8px;box-sizing:border-box}
+.casilla img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.casilla .quitar{position:absolute;top:6px;right:6px;width:34px;height:34px;margin:0;padding:0;border-radius:50%;background:rgba(20,35,60,.85);color:#fff;font-size:18px;line-height:34px;box-shadow:none;z-index:2}
 </style></head><body>
-<h1>Studio 6</h1><p class="sub">Fábrica de Reels · Memo Quincena</p>
+<h1>ReelST</h1><p class="sub">Fábrica de Reels · Memo Quincena</p>
 
 
 <label>1. ¿Cuál es el tema?</label>
@@ -90,10 +96,10 @@ a{color:#1f6bff}
 <div id="duracion" class="sub" style="margin-top:12px">Todavía no eliges audio.</div>
 
 <h2>Imágenes de las escenas</h2>
-<p class="sub">Sube las 8 imágenes en orden.</p>
+<p class="sub">Sube las 8 de una vez, o toca cada casilla para subir su escena en orden. La × quita una imagen equivocada.</p>
 <input type="file" id="imagenes" accept="image/*" multiple onchange="cargarImagenes(event)">
 <div id="estado-imagenes" class="sub" style="margin-top:12px">Todavía no subes imágenes.</div>
-<div id="vista-imagenes" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"></div>
+<div id="vista-imagenes"></div>
 
 <h2>Video final</h2>
 <p class="sub">Junta las 8 imágenes con la voz, zoom lento, subtítulos arriba y caja verde abajo.</p>
@@ -441,27 +447,48 @@ function cargarAudio(e){
   document.getElementById('duracion').textContent=`Dura ${s} segundos. ${aviso}`;
  };
 }
-function cargarImagenes(e){
- const files=[...e.target.files].slice(0,8); archivosImagenes=files;
- if(!files.length){document.getElementById('estado-imagenes').textContent='No llegaron imágenes. Elige otra vez las 8.';return;}
- const vista=document.getElementById('vista-imagenes'); vista.innerHTML='';
- files.forEach((f,i)=>{
-  const img=document.createElement('img');
-  img.alt='Escena '+(i+1);
-  img.style.cssText='width:100%;border-radius:12px;aspect-ratio:9/16;object-fit:cover;background:#222';
-  vista.appendChild(img);
-  const lector=new FileReader();
-  lector.onload=()=>{img.src=lector.result;}; lector.onerror=()=>{img.alt='No se pudo leer la escena '+(i+1);};
-  lector.readAsDataURL(f);
- });
+let casillasImagenes=new Array(8).fill(null);
+function estadoImagenes(){
+ const n=casillasImagenes.filter(Boolean).length;
+ archivosImagenes=casillasImagenes.slice();
  document.getElementById('estado-imagenes').textContent=
-  files.length===8?'Listo, las 8 escenas. Listo para armar el video.':`Van ${files.length} de 8. Te faltan ${8-files.length}.`;
+  n===8?'Listo, las 8 escenas. Listo para armar el video.':`Van ${n} de 8. Te faltan ${8-n}.`;
 }
+function pintarCasillas(){
+ const vista=document.getElementById('vista-imagenes'); vista.innerHTML='';
+ casillasImagenes.forEach((f,i)=>{
+  const c=document.createElement('div'); c.className='casilla';
+  if(f){
+   const img=document.createElement('img'); img.alt='Escena '+(i+1);
+   const lector=new FileReader(); lector.onload=()=>{img.src=lector.result;}; lector.readAsDataURL(f);
+   c.appendChild(img);
+   const x=document.createElement('button'); x.className='quitar'; x.textContent='×';
+   x.title='Quitar escena '+(i+1);
+   x.onclick=ev=>{ev.stopPropagation();casillasImagenes[i]=null;pintarCasillas();estadoImagenes();};
+   c.appendChild(x);
+  }else{
+   c.textContent='Escena '+(i+1)+'\nToca para subir';
+  }
+  c.onclick=()=>{
+   const input=document.createElement('input'); input.type='file'; input.accept='image/*';
+   input.onchange=()=>{if(input.files[0]){casillasImagenes[i]=input.files[0];pintarCasillas();estadoImagenes();}};
+   input.click();
+  };
+  vista.appendChild(c);
+ });
+}
+function cargarImagenes(e){
+ const files=[...e.target.files].slice(0,8);
+ if(!files.length){document.getElementById('estado-imagenes').textContent='No llegaron imágenes. Elige otra vez las 8.';return;}
+ files.forEach((f,i)=>{casillasImagenes[i]=f;});
+ pintarCasillas(); estadoImagenes();
+}
+pintarCasillas();
 async function armarVideo(){
  const estado=document.getElementById('estado-video');
- if(!archivoAudio||archivosImagenes.length!==8){estado.textContent='Te falta la voz o las 8 imágenes.';return;}
+ if(!archivoAudio||casillasImagenes.filter(Boolean).length!==8){estado.textContent='Te falta la voz o las 8 imágenes.';return;}
  estado.textContent='Armando video, espera a que termine la voz...';
- const imgs=await Promise.all(archivosImagenes.map(f=>new Promise(res=>{const i=new Image();const lector=new FileReader();lector.onload=()=>{i.onload=()=>res(i);i.src=lector.result;};lector.readAsDataURL(f);})));
+ const imgs=await Promise.all(casillasImagenes.map(f=>new Promise(res=>{const i=new Image();const lector=new FileReader();lector.onload=()=>{i.onload=()=>res(i);i.src=lector.result;};lector.readAsDataURL(f);})));
  const canvas=document.getElementById('lienzo'), ctx=canvas.getContext('2d');
  const audioCtx=new AudioContext();
  const buffer=await audioCtx.decodeAudioData(await archivoAudio.arrayBuffer());
