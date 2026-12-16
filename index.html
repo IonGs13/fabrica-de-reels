@@ -38,6 +38,8 @@ a{color:#1f6bff}
 <h1>ReelST</h1><p class="sub">Fábrica de Reels · Memo Quincena</p>
 
 
+<button onclick="sorprendeme()">Sorpréndeme</button>
+<p class="sub">O elige tú, pregunta por pregunta:</p>
 <label>1. ¿Cuál es el tema?</label>
 <select id="tema" onchange="aplicarTema()">
 <option value="aguinaldo">Aguinaldo</option>
@@ -52,7 +54,7 @@ a{color:#1f6bff}
 
 <label>2. ¿Quién se equivoca?</label>
 <select id="quien">
-<option>Dan</option><option>Memo</option><option>Su mamá</option><option>Neto</option><option>Chuy</option>
+<option>Dan</option><option>Memo</option><option>Doña Carmen</option><option>Neto</option><option>Chuy</option><option>Nadie</option>
 </select>
 
 <label>3. Dato o fecha importante</label>
@@ -69,7 +71,6 @@ a{color:#1f6bff}
 
 <button onclick="generar(false)">Generar guión</button>
 <button class="sec" onclick="generar(true)">Otro guión, otra estructura</button>
-<button class="sec" onclick="sorprendeme()">Sorpréndeme</button>
 <div id="salida" contenteditable="true">Tu guión sale aquí. Puedes tocarlo y corregirlo.</div>
 <div id="revision" class="sub" style="text-align:left;margin-top:12px"></div>
 <div id="numeros" class="sub" style="text-align:left;margin-top:6px"></div>
@@ -137,23 +138,23 @@ const sinPunto=t=>t.trim().replace(/\.+$/,'');
 
 const TEMAS={
  aguinaldo:{dato:'tu patrón tiene hasta el 19 de diciembre para pagártelo, y el mínimo es 15 días de salario',cantidad:10000,porcentaje:20,paraque:'colchón para enero, cuando todo se pone pesado',textoGrande:'¿YA GASTASTE TU AGUINALDO?',lugar:'En una tienda de ropa'},
- deudas:{dato:'pagar poquito en todas no baja la deuda que más interés cobra',cantidad:9500,porcentaje:30,paraque:'salir de deudas una por una',textoGrande:'DEBER EN 3 LADOS',lugar:'En su casa'},
+ deudas:{dato:'pagar poquito en todas no baja la deuda que más interés cobra',cantidad:9500,porcentaje:30,paraque:'salir de deudas una por una',textoGrande:'DEBER EN 3 LADOS',lugar:'En la casa de Memo'},
  prestado:{dato:'prestar el día de cobro te deja sin dinero para lo básico de tu casa',cantidad:2000,porcentaje:10,paraque:'cuidar lo básico de tu casa',textoGrande:'¿TE PIDEN PRESTADO AL COBRAR?',lugar:'En la tienda donde trabaja Memo'},
- hormiga:{dato:'$50 diarios en antojos se comen tu quincena sin que lo notes',cantidad:1500,porcentaje:50,paraque:'ahorrar sin dejar tus gustos',textoGrande:'EL GASTO QUE NO VES',lugar:'En la tienda'},
- renta:{dato:'la renta no llega de sorpresa, llega cada mes el mismo día',cantidad:4500,porcentaje:25,paraque:'pagar la renta sin pedir prestado',textoGrande:'LA RENTA NO AVISA',lugar:'En su casa'},
+ hormiga:{dato:'$50 diarios en antojos se comen tu quincena sin que lo notes',cantidad:1500,porcentaje:50,paraque:'ahorrar sin dejar tus gustos',textoGrande:'EL GASTO QUE NO VES',lugar:'En la tienda donde trabaja Memo'},
+ renta:{dato:'la renta no llega de sorpresa, llega cada mes el mismo día',cantidad:4500,porcentaje:25,paraque:'pagar la renta sin pedir prestado',textoGrande:'LA RENTA NO AVISA',lugar:'En la casa de Memo'},
  credito:{dato:'la tarjeta no es dinero extra, es dinero que vas a pagar después',cantidad:6000,porcentaje:30,paraque:'comprar sin caer en la trampa',textoGrande:'LA TARJETA NO ES TUYA',lugar:'En Coppel'},
- ahorro:{dato:'ahorrar no empieza cuando sobre, empieza el día que cobras',cantidad:2000,porcentaje:10,paraque:'tu primer colchón',textoGrande:'AHORRA ANTES DE GASTAR',lugar:'En su casa'},
- inversion:{dato:'no se invierte el dinero de la renta ni el de la comida',cantidad:1000,porcentaje:50,paraque:'empezar a invertir desde poco',textoGrande:'INVERTIR DESDE POCO',lugar:'En su casa'}
+ ahorro:{dato:'ahorrar no empieza cuando sobre, empieza el día que cobras',cantidad:2000,porcentaje:10,paraque:'tu primer colchón',textoGrande:'AHORRA ANTES DE GASTAR',lugar:'En la casa de Memo'},
+ inversion:{dato:'no se invierte el dinero de la renta ni el de la comida',cantidad:1000,porcentaje:50,paraque:'empezar a invertir desde poco',textoGrande:'INVERTIR DESDE POCO',lugar:'En la casa de Memo'}
 };
 
 const COMPATIBLES={
  aguinaldo:['Dan','Memo','Chuy'],
  deudas:['Dan','Memo','Neto'],
- prestado:['Su mamá','Dan','Chuy'],
+ prestado:['Doña Carmen','Dan','Chuy'],
  hormiga:['Dan','Memo','Chuy'],
  renta:['Dan','Memo'],
  credito:['Dan','Chuy','Memo'],
- ahorro:['Dan','Memo','Su mamá'],
+ ahorro:['Dan','Memo','Doña Carmen'],
  inversion:['Chuy','Memo','Dan']
 };
 let ultimaCombinacion='';
@@ -180,13 +181,14 @@ function aplicarTema(){
 
 function datos(){
  const quien=$('quien').value;
- const quienTexto=quien==='Su mamá'?'su mamá':quien;
+ const PRESENTACION={'Memo':'Memo','Doña Carmen':'Doña Carmen, la mamá de Memo','Neto':'Neto, el prestamista','Chuy':'Chuy, el amigo de Memo','Dan':'Dan, el amigo gastador de Memo','Nadie':'Memo'};
+ const quienTexto=quien==='Nadie'?'Memo':quien;
  const C=Math.round(+$('cantidad').value||0);
  const P=Math.round(+$('porcentaje').value||0);
  const A=Math.round(C*P/100), R=C-A;
- return {quien,quienTexto,quienCap:cap(quienTexto),dato:sinPunto($('dato').value),
+ return {quien,quienTexto,quienCap:PRESENTACION[quien]||quien,dato:sinPunto($('dato').value),
   paraque:sinPunto($('paraque').value),C,P,A,R,v:varianteActual%3,
-  ayuda:quien==='Memo'?'Memo se frenó y se dijo: espérate.':'Memo le dijo: espérate.'};
+  ayuda:quien==='Nadie'?'Memo lo explica simple, sin culpar a nadie.':(quien==='Memo'?'Memo se frenó y se dijo: espérate.':'Memo le dijo: espérate.')};
 }
 
 const GUIONES={
@@ -308,21 +310,22 @@ function revisar(texto,d){
 
 function llenarEscenas(d,temaKey){
  const t=TEMAS[temaKey];
- const otro=d.quien==='Memo'?[]:[d.quien];
+ const protagonista=d.quien==='Nadie'?'Memo':d.quien;
+ const otro=protagonista==='Memo'?[]:[protagonista];
  const defs=[
-  [d.quien,t.lugar,d.quien==='Memo'?[]:['Memo'],'Está gastando sin pensar'],
-  ['Memo','En su casa',otro,'Está hablando y explicando'],
-  ['Memo','En su casa',otro,'Está viendo el calendario'],
-  ['Memo','En su casa',otro,'Está haciendo cuentas'],
-  [d.quien,'En su casa',d.quien==='Memo'?[]:['Memo'],'Está apartando dinero para ahorrar'],
-  ['Memo','En su casa',otro,'Está pagando una deuda'],
-  [d.quien,'En su casa',[],'Está feliz porque le alcanzó'],
-  ['Memo','En su casa',[],'Está apuntando hacia abajo']
+  [protagonista,t.lugar,protagonista==='Memo'?[]:['Memo'],'Está gastando sin pensar'],
+  ['Memo','En la casa de Memo',otro,'Está hablando y explicando'],
+  ['Memo','En la casa de Memo',otro,'Está viendo el calendario'],
+  ['Memo','En la casa de Memo',otro,'Está haciendo cuentas'],
+  [protagonista,'En la casa de Memo',protagonista==='Memo'?[]:['Memo'],'Está apartando dinero para ahorrar'],
+  ['Memo','En la casa de Memo',otro,'Está pagando una deuda'],
+  [protagonista,'En la casa de Memo',[],'Está feliz porque le alcanzó'],
+  ['Memo','En la casa de Memo',[],'Está apuntando hacia abajo']
  ];
  defs.forEach((def,i)=>{
   const n=i+1;
   if(!$('p'+n))return;
-  $('p'+n).value=def[0]; $('d'+n).value=def[1]; $('a'+n).value=def[3];
+  $('p'+n).value=def[0]; $('d'+n).value=def[1]; llenarDetalle(n); $('a'+n).value=def[3];
   document.querySelectorAll('.c'+n).forEach(c=>{c.checked=def[2].includes(c.value);});
  });
  if(typeof generarEscenas==='function')generarEscenas();
@@ -370,6 +373,10 @@ function generar(otro,mantenerVariante){
   return;
  }
  const g=GUIONES[temaKey](d);
+ if(d.quien==='Nadie'){
+  const HOOKS={aguinaldo:'El aguinaldo llega una vez al año... y a muchos se les va en una semana.',deudas:'Deber en varios lados cansa. Pagas y pagas, y la deuda no baja.',prestado:'Cobras tu quincena... y ya te la están pidiendo prestada.',hormiga:'Un café, una recarga, un antojo. Así se va la quincena sin que lo notes.',renta:'La renta llega cada mes... y a muchos no les alcanza.',credito:'La tarjeta parece dinero regalado. No lo es.',ahorro:'Ahorrar cuando sobre nunca pasa. Nunca sobra.',inversion:'Invertir desde poco sí se puede. Sin meter el dinero de la renta.'};
+  g.lineas[0]='[triste] '+HOOKS[temaKey];
+ }
  const texto=otraEstructura(g.lineas,d.v).join('\n');
  $('salida').textContent=texto;
  $('texto-grande').value=TEMAS[temaKey].textoGrande;
@@ -434,13 +441,31 @@ function copiar(){
 }
 const personajes={
  'Memo':'Memo, hombre mexicano de 28 años, cabello negro corto, barba corta, playera azul lisa, pantalón de mezclilla, ojos de punto, dibujo animado simple',
- 'Su mamá':'la mamá de Memo, 55 años, cabello recogido, blusa morada, pantalón negro, ojos de punto, dibujo animado simple',
+ 'Doña Carmen':'la mamá de Memo, 55 años, cabello recogido, blusa morada, pantalón negro, ojos de punto, dibujo animado simple',
  'Neto':'Neto el prestamista, sombrero y chamarra café, camisa y pantalón beige, bigote y barba corta, ojos de punto, dibujo animado simple',
  'Chuy':'Chuy, piel más clara, delgado, camisa verde de botones fajada, chino beige, mocasines cafés, ojos de punto, dibujo animado simple',
  'Dan':'Dan, amigo gastador, más gordito y descuidado, playera naranja, ojos de punto, dibujo animado simple'
 };
-const lugares=['En su casa','En la tienda donde trabaja Memo','En la casa de la mamá de Memo','En la casa de Chuy','En la casa de Dan','En la casa de Neto','En una tienda de ropa','En el supermercado','En Coppel','En Elektra','En una plaza comercial','En la tienda','En la calle','En el trabajo'];
-const acompanantes=['Memo','Su mamá','Neto','Chuy','Dan'];
+const LUGARES_DETALLE={
+ 'En la casa de Memo':['Cocina-comedor verde','Sala crema','Recámara azul','Entrada, fachada naranja'],
+ 'En la casa de Doña Carmen':['Fachada morada clara con macetas','Cocina amarilla cálida','Sala con sillón café y fotos familiares','Patio con plantas y tendedero'],
+ 'En la casa de Chuy':['Fachada verde claro con blanco','Sala ordenada con sillón gris','Cocina blanca y ordenada','Recámara con cama tendida y escritorio'],
+ 'En la casa de Dan':['Fachada gris despintada','Sala casi vacía, sillón viejo y cosas tiradas','Cocina vacía, refrigerador casi sin comida','Recámara con colchón en el piso y ropa tirada'],
+ 'En la casa de Neto':['Fachada café oscuro con puerta de fierro','Sala con escritorio, libreta de deudas y calculadora','Cocina simple y fría','Patio con camioneta y cajas cerradas'],
+ 'En la tienda donde trabaja Memo':['Entrada con letrero de ofertas sin letras','Mostrador con caja registradora','Pasillo de anaqueles','Bodega con cajas de mercancía'],
+ 'En una tienda de ropa':['Fachada con aparador','Aparador por dentro','Probador','Caja'],
+ 'En el supermercado':['Fachada grande','Pasillo','Carrito lleno','Caja'],
+ 'En Coppel':['Fachada amarilla','Pantallas','Muebles','Caja de abonos'],
+ 'En Elektra':['Fachada roja','Motos','Pantallas','Caja de abonos'],
+ 'En una plaza comercial':['Fachada de la plaza','Pasillo','Área de comida','Tienda'],
+ 'En la calle':['Banqueta','Parada del camión','Esquina']
+};
+const lugares=Object.keys(LUGARES_DETALLE);
+function llenarDetalle(i){
+ const sel=document.getElementById('dd'+i), lugar=document.getElementById('d'+i).value;
+ sel.innerHTML=(LUGARES_DETALLE[lugar]||[]).map(x=>`<option>${x}</option>`).join('');
+}
+const acompanantes=['Memo','Doña Carmen','Neto','Chuy','Dan'];
 const acciones=['Está preocupado contando su dinero','Está pagando una deuda','Está apartando dinero para ahorrar','Está aprendiendo a invertir','Está hablando y explicando','Está diciendo que no a un gasto','Está feliz porque le alcanzó','Está anotando cada peso en una libreta','Está gastando sin pensar','Está viendo el calendario','Está haciendo cuentas','Está apuntando hacia abajo'];
 const lista=document.getElementById('lista-escenas');
 for(let i=1;i<=8;i++){
@@ -449,12 +474,14 @@ for(let i=1;i<=8;i++){
  <label>Protagonista</label>
  <select id="p${i}">${Object.keys(personajes).map(p=>`<option>${p}</option>`).join('')}</select>
  <label>Dónde</label>
- <select id="d${i}">${lugares.map(l=>`<option>${l}</option>`).join('')}</select>
+ <select id="d${i}" onchange="llenarDetalle(${i})">${lugares.map(l=>`<option>${l}</option>`).join('')}</select>
+ <label>Lugar exacto</label>
+ <select id="dd${i}"></select>
  <label>Con quién o quiénes está (elige todos los que quieras)</label>
  ${acompanantes.map(a=>`<label style="display:inline-block;margin:6px 12px 6px 0"><input type="checkbox" class="c${i}" value="${a}" style="width:auto"> ${a}</label>`).join('')}
  <label>Qué hacen</label>
  <select id="a${i}">${acciones.map(a=>`<option>${a}</option>`).join('')}</select>`;
- lista.appendChild(d);
+ lista.appendChild(d); llenarDetalle(i);
 }
 function generarEscenas(){
  const total=window._duracionEstimada||48, por=total/8;
@@ -463,7 +490,7 @@ function generarEscenas(){
  'Negativo: rostro cambiado, manos extra, texto ilegible, logos, cambios de ropa, personajes inventados.\n';
  for(let i=1;i<=8;i++){
   const p=document.getElementById('p'+i).value;
-  const d=document.getElementById('d'+i).value;
+  const d=document.getElementById('d'+i).value+', '+document.getElementById('dd'+i).value;
   const elegidos=[...document.querySelectorAll('.c'+i+':checked')].map(x=>personajes[x.value]);
   const c=elegidos.length?('con '+elegidos.join(', ')):'solo';
   const a=document.getElementById('a'+i).value;
